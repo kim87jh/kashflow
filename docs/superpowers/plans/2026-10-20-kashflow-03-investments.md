@@ -94,7 +94,7 @@
 - Produces: `Article={title:string,publisher:string,publishedAt:string,url:string,instrumentId:string,relevance:'entity'|'keyword',summary:string|null}`; `normalizeArticles(raw:unknown,instrument:Instrument):Article[]`.
 - Produces: `getNews(ctx:SessionContext,instrumentId:string,now:Date):Promise<{articles:Article[],error:ProviderError|null,fetchedAt:string|null}>`.
 
-- [ ] **Step 1:** Marketaux 공식 응답 계약과 인증·호출량·국내/미국/코인 검색 지원을 확인하고 fixture를 만든다. 테스트에서 같은 심볼의 다른 회사, 코인 동명, 중복 URL, 시간대, URL scheme을 검사한다.
+- [x] **Step 1:** Marketaux 공식 응답 계약과 인증·호출량·국내/미국/코인 검색 지원을 확인하고 fixture를 만든다. 테스트에서 같은 심볼의 다른 회사, 코인 동명, 중복 URL, 시간대, URL scheme을 검사한다.
   ```ts
   expect(normalizeArticles([{url:'javascript:alert(1)'}], instrument)).toEqual([]);
   // 공식 응답 구조의 정상 기사 fixture:
@@ -102,10 +102,10 @@
   expect(new Set(articles.map(x=>x.url)).size).toBe(articles.length);
   ```
   제목·출처·발행 시각·HTTP(S) 원문이 없는 기사는 제외한다. keyword 결과는 직접 종목 연관으로 단정하지 않는다. 오류에 원문 api_token 쿼리 값이 포함되지 않아야 한다.
-- [ ] **Step 2:** `npm run test:unit -- tests/unit/news.test.ts tests/unit/news-provider.test.ts`로 실패를 확인한다.
-- [ ] **Step 3:** 정식 이름·거래소·심볼·aliases로 검색하고 최신순 최대 3개를 30분 캐시한다. 키가 없거나 쿼터가 부족하면 명확한 상태를 보여준다. JSX 텍스트로 표시하고 HTML을 주입하지 않는다. 링크는 안전한 외부 탐색 속성과 출처·시각을 제공한다.
-- [ ] **Step 4:** 위 테스트와 타입 검사를 통과한다. 국내·미국·코인 각각의 실제 뉴스 관련성은 M2에서 확인하며 검색 결과가 없음을 가짜 기사로 채우지 않는다.
-- [ ] **Step 5:** I3 파일을 검토·스테이징하고 `git commit -m "feat: show sourced news for owned instruments"`.
+- [x] **Step 2:** `npm run test:unit -- tests/unit/news.test.ts tests/unit/news-provider.test.ts`로 실패를 확인한다.
+- [x] **Step 3:** 정식 이름·거래소·심볼·aliases로 검색하고 최신순 최대 3개를 30분 캐시한다. 키가 없거나 쿼터가 부족하면 명확한 상태를 보여준다. JSX 텍스트로 표시하고 HTML을 주입하지 않는다. 링크는 안전한 외부 탐색 속성과 출처·시각을 제공한다.
+- [x] **Step 4:** 위 테스트와 타입 검사를 통과한다. 국내·미국·코인 각각의 실제 뉴스 관련성은 M2에서 확인하며 검색 결과가 없음을 가짜 기사로 채우지 않는다.
+- [x] **Step 5:** I3 파일을 검토·스테이징하고 `git commit -m "feat: show sourced news for owned instruments"`.
 
 ### Task I4: 평가 이력과 투자 화면 통합
 

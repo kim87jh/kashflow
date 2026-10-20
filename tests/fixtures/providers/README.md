@@ -7,3 +7,5 @@ These are reduced, synthetic response values for tests, not captured live quotes
 - Frankfurter: [official repository](https://github.com/lineofflight/frankfurter), v2_spec and its rate query contract. v2/rates returns records with date/base/quote/rate; default rates blend official sources and are daily references, not execution exchange rates.
 
 Checked 2026-10-20. The cloud runtime denied direct provider HTTPS/9443 CONNECT attempts under its current package-manager-only policy; no live provider success is claimed by these fixtures.
+
+- Marketaux: provisional synthetic test contract (`data`, article title/source/published_at/url/description/entities). Official documentation remains CONNECT403; a third-party SDK is corroborating context only. Official response/auth/query and KR/US/crypto relevance validation are pending actual credentials and network access. These tests validate defensive normalization, not provider coverage.
