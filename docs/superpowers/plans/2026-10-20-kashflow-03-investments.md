@@ -116,7 +116,7 @@
 - Produces: `SnapshotWrite={status:'saved'|'incomplete'|'conflict',date:LocalDate}`; `saveValuationSnapshot(ctx:SessionContext,accountId:string,expectedHoldingsVersion:string,valuation:PortfolioValuation,market:MarketRefresh):Promise<SnapshotWrite>`.
 - Produces: `getValuationHistory(ctx:SessionContext,accountId:string):Promise<Array<{date:LocalDate,totalKrw:Money}>>`; `/api/investments/[accountId]/refresh`는 서버에서 보유조회→시세조회→평가→버전검사 저장을 수행한다. 클라이언트가 보낸 평가금액을 신뢰하지 않는다.
 
-- [ ] **Step 1:** 완전/부분 평가·서울 날짜·동일 날짜 upsert·동시 보유 수정 테스트를 작성한다. fixture 시세는 E2E의 전송 경계에서만 주입한다.
+- [x] **Step 1:** 완전/부분 평가·서울 날짜·동일 날짜 upsert·동시 보유 수정 테스트를 작성한다. fixture 시세는 E2E의 전송 경계에서만 주입한다.
   ```ts
   expect(incompleteWrite.status).toBe('incomplete');
   expect(await countSnapshots()).toBe(0); // 해당 테스트의 생성 계좌만 조회하는 helper
@@ -124,7 +124,7 @@
   expect(staleWrite.status).toBe('conflict');
   ```
   추가 단언: 정상 결과는 사용자/계좌/날짜에 1개, 다른 사용자 조회 불가, 기록 없는 날짜는 차트 null/gap, 부분합에 전체합 라벨 없음. 시세 조회 중 새로운 보유 종목이 추가된 경우도 conflict다. 모든 가격이 남아 있어도 갱신 오류로 만료 캐시를 사용했다면 새 스냅샷을 저장하지 않는다. 브라우저에서는 탭 숨김 시 주기 요청 0회·재표시 후 갱신·오래된 응답 폐기를 검증한다.
-- [ ] **Step 2:** `npm run test:integration -- tests/integration/snapshots.integration.test.ts`, `npm run test:e2e -- tests/e2e/investments.spec.ts`로 실패를 확인한다.
-- [ ] **Step 3:** 원자적 RPC에서 I1과 같은 투자 계좌 행을 잠근 뒤 보유 fingerprint를 검사하고 필요한 시세·환율이 유효한 완전 평가만 upsert한다. 만료 캐시 사용 오류가 있으면 기존 기록을 보존한다. 요청 중 보유가 바뀌면 기존 기록을 보존하고 재조회한다. 투자 화면에 계좌·통화·손익·새로고침·60초 자동 갱신 opt-in·마지막 시각·뉴스·이력을 연결한다. Recharts의 `connectNulls=false`와 텍스트 요약을 제공한다.
-- [ ] **Step 4:** 위 테스트, I1–I3 테스트, 타입 검사·빌드를 통과한다. 외부 연동 미설정과 실제 조회 실패가 원장 화면에 영향을 주지 않는지 확인한다.
-- [ ] **Step 5:** I4 파일을 검토·스테이징하고 `git commit -m "feat: add portfolio refresh and verified valuation history"`.
+- [x] **Step 2:** `npm run test:integration -- tests/integration/snapshots.integration.test.ts`, `npm run test:e2e -- tests/e2e/investments.spec.ts`로 실패를 확인한다.
+- [x] **Step 3:** 원자적 RPC에서 I1과 같은 투자 계좌 행을 잠근 뒤 보유 fingerprint를 검사하고 필요한 시세·환율이 유효한 완전 평가만 upsert한다. 만료 캐시 사용 오류가 있으면 기존 기록을 보존한다. 요청 중 보유가 바뀌면 기존 기록을 보존하고 재조회한다. 투자 화면에 계좌·통화·손익·새로고침·60초 자동 갱신 opt-in·마지막 시각·뉴스·이력을 연결한다. Recharts의 `connectNulls=false`와 텍스트 요약을 제공한다.
+- [x] **Step 4:** 위 테스트, I1–I3 테스트, 타입 검사·빌드를 통과한다. 외부 연동 미설정과 실제 조회 실패가 원장 화면에 영향을 주지 않는지 확인한다.
+- [x] **Step 5:** I4 파일을 검토·스테이징하고 `git commit -m "feat: add portfolio refresh and verified valuation history"`.

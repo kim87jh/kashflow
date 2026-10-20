@@ -8,6 +8,7 @@ const file=path.join(dir,'config.json');
 function token(role,secret){const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url');const body=encode({alg:'HS256',typ:'JWT'})+'.'+encode({iss:'supabase-local',role,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+315360000});return body+'.'+createHmac('sha256',secret).update(body).digest('base64url');}
 if(!existsSync(file)){const secret=randomBytes(32).toString('hex');writeFileSync(file,JSON.stringify({url:'http://127.0.0.1:54321',password:randomBytes(24).toString('hex'),jwt:secret,key:token('anon',secret),adminKey:token('service_role',secret),realtimeKey:randomBytes(8).toString('hex'),secretBase:randomBytes(48).toString('hex')}),{mode:0o600});}
 const c=JSON.parse(readFileSync(file,'utf8'));
+if(!c.snapshotKey){c.snapshotKey=randomBytes(32).toString('hex');writeFileSync(file,JSON.stringify(c),{mode:0o600});}
 function run(args,input){return execFileSync('docker',args,{input,stdio:['pipe','pipe','pipe']}).toString().trim();}
 function sql(text){return run(['exec','-i','kashflow-db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-At'],text);}
 async function wait(check,label){for(let i=0;i<120;i++){try{if(await check())return;}catch{}await new Promise(r=>setTimeout(r,500));}throw new Error(label+' 준비 시간 초과');}
@@ -24,6 +25,7 @@ function migrate(){
    sql(`begin;\n${source}\ninsert into public._kashflow_migrations values ('${name.replaceAll("'","''")}');\ncommit;`);
    console.log('적용:',name);
  }
+ sql(`insert into kashflow_private.snapshot_key(id,secret) values(true,'${c.snapshotKey}') on conflict(id) do update set secret=excluded.secret;`);
  sql("notify pgrst, 'reload schema';");
 }
 try{
