@@ -70,8 +70,8 @@
 - 캐시 loader는 성공 데이터만 반환하고 실패 시 `ProviderError`를 던진다. refresh는 어댑터의 실패 Result를 이 오류로 변환하고 실패 객체를 성공 값으로 캐시하지 않는다.
 - Produces: `MarketRefresh={quotes:Quote[],fx:Fx|null,errors:Record<string,ProviderError>,nextAllowedAt:string|null,fetchedAt:string}`; `refreshMarket(ctx:SessionContext,instrumentIds:string[],now:Date):Promise<MarketRefresh>`.
 
-- [ ] **Step 1:** 공식 문서와 사용자 인증 메타데이터/변수의 이름·존재를 확인한다. 명세 §12에서 막힌 문서·9443 통신을 재검증한다. 설정이 없다면 안전한 환경 설정에 요구사항만 추가하고 다른 작업을 진행한다. 제공처 응답 fixture는 공식 예제 또는 비밀값을 제거한 실제 응답에서 작성한다. 실제 제공처를 확인할 수 없으면 이 작업의 연동 검증은 대기로 보고한다.
-- [ ] **Step 2:** 주식 KRW/USD·코인 ID·환율 날짜 매핑, 잘못된 응답, 인증·한도 오류·토큰 redaction을 테스트한다. 가짜 타이머로 아래 캐시 단언을 작성한다.
+- [x] **Step 1:** 공식 문서와 사용자 인증 메타데이터/변수의 이름·존재를 확인한다. 명세 §12에서 막힌 문서·9443 통신을 재검증한다. 설정이 없다면 안전한 환경 설정에 요구사항만 추가하고 다른 작업을 진행한다. 제공처 응답 fixture는 공식 예제 또는 비밀값을 제거한 실제 응답에서 작성한다. 실제 제공처를 확인할 수 없으면 이 작업의 연동 검증은 대기로 보고한다.
+- [x] **Step 2:** 주식 KRW/USD·코인 ID·환율 날짜 매핑, 잘못된 응답, 인증·한도 오류·토큰 redaction을 테스트한다. 가짜 타이머로 아래 캐시 단언을 작성한다.
   ```ts
   const now = new Date('2026-10-20T00:00:00Z');
   const load = vi.fn().mockResolvedValue({price:'100'});
@@ -81,9 +81,9 @@
   expect(load).toHaveBeenCalledTimes(1);
   ```
   만료 후 호출 1회 추가, 429의 retryAt 이전 외부 호출 0회, 401 반복 0회, 프록시 403은 인증 누락과 다른 network 오류, 실패 시 기존 가격+오류 보존, 보유하지 않은 종목 조회 거부, 로그에 앱키/토큰 없음도 단언한다.
-- [ ] **Step 3:** `npm run test:unit -- tests/unit/market-cache.test.ts tests/unit/market-adapters.test.ts`로 실패를 확인한다.
-- [ ] **Step 4:** KIS 국내·해외 현재가, CoinGecko Demo, Frankfurter 어댑터를 구현한다. KIS 토큰은 만료 600초 전부터 서버 메모리에서 single-flight 갱신하며 브라우저·공용 시장 캐시에 넣지 않는다. 시세 60초·환율 12시간 캐시, 최대 1,000개 LRU 항목, 8초 타임아웃을 적용한다. 제공처의 더 엄격한 한도·Retry-After를 우선하고 인증 실패를 반복하지 않는다. 코인의 24시간 변화를 주식 전일 종가 대비와 구분한다.
-- [ ] **Step 5:** 위 테스트·타입 검사를 통과한다. 실제 외부 호출의 통과 여부는 M2 전용 검사로 별도 기록한다. `git commit -m "feat: integrate stock crypto and FX providers with safe refresh"`.
+- [x] **Step 3:** `npm run test:unit -- tests/unit/market-cache.test.ts tests/unit/market-adapters.test.ts`로 실패를 확인한다.
+- [x] **Step 4:** KIS 국내·해외 현재가, CoinGecko Demo, Frankfurter 어댑터를 구현한다. KIS 토큰은 만료 600초 전부터 서버 메모리에서 single-flight 갱신하며 브라우저·공용 시장 캐시에 넣지 않는다. 시세 60초·환율 12시간 캐시, 최대 1,000개 LRU 항목, 8초 타임아웃을 적용한다. 제공처의 더 엄격한 한도·Retry-After를 우선하고 인증 실패를 반복하지 않는다. 코인의 24시간 변화를 주식 전일 종가 대비와 구분한다.
+- [x] **Step 5:** 위 테스트·타입 검사를 통과한다. 실제 외부 호출의 통과 여부는 M2 전용 검사로 별도 기록한다. `git commit -m "feat: integrate stock crypto and FX providers with safe refresh"`.
 
 ### Task I3: 보유 종목 관련 뉴스
 

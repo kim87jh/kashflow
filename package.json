@@ -6,9 +6,9 @@
   "packageManager": "npm@11.9.0",
   "engines": {"node": ">=24.19.0 <25"},
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
-    "start": "next start --hostname 0.0.0.0",
-    "build": "next build",
+    "dev": "node --use-env-proxy node_modules/next/dist/bin/next dev --hostname 0.0.0.0",
+    "start": "node --use-env-proxy node_modules/next/dist/bin/next start --hostname 0.0.0.0",
+    "build": "node --use-env-proxy node_modules/next/dist/bin/next build",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "npm run test:unit",
     "test:unit": "vitest run --config vitest.config.ts",
