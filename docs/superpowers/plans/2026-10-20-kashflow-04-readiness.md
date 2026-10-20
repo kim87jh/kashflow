@@ -41,7 +41,7 @@
 - Produces: `/manifest.webmanifest`에 name `Kashflow`, short_name `Kashflow`, start_url `/`, display `standalone`, 192/512/maskable 아이콘을 제공한다.
 - Produces: Service Worker는 같은 origin의 `/_next/static/`, `/icons/`, `/offline.html`만 캐시한다. API·인증·개인 HTML은 network-only이며 문서 요청 오프라인 실패 시 개인정보 없는 `offline.html`을 보여준다.
 
-- [ ] **Step 1:** 320px·390px·PC 너비에서 핵심 흐름과 아래 단언을 작성한다. 실제 모바일 키보드의 버튼 가림 여부는 수동 검증 항목에도 남긴다.
+- [x] **Step 1:** 320px·390px·PC 너비에서 핵심 흐름과 아래 단언을 작성한다. 실제 모바일 키보드의 버튼 가림 여부는 수동 검증 항목에도 남긴다.
   ```ts
   await page.setViewportSize({width:320,height:640});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -50,10 +50,10 @@
   await expect(page.getByRole('button',{name:'저장',exact:true})).toBeInViewport();
   ```
   추가 단언: 오프라인 저장 실패 시 입력 보존·성공 알림 없음; 온라인 재전송 거래 1개; 키보드 접근 가능한 탭·분류·차트 텍스트; 초과 상태는 텍스트 포함. 로그아웃→뒤로 가기·두 탭 로그아웃 후 개인 금액 없음, caches 저장 항목에 `/api/`·개인 HTML 없음, 오프라인 폴백에 금액 없음, 아이콘 URL과 manifest 200 응답을 검증한다.
-- [ ] **Step 2:** `npm run test:e2e -- tests/e2e/mobile.spec.ts tests/e2e/privacy.spec.ts`로 미구현 동작의 실패를 확인한다.
-- [ ] **Step 3:** Service Worker와 등록·새 버전 교체를 구현한다. `sharp`로 원본 SVG에서 192/512/maskable PNG를 생성하고 저장한다. 민감한 페이지·응답은 `Cache-Control: private, no-store`를 적용한다. 로그아웃 시 구독·상태를 비우고 다른 탭에 알리며 재진입 시 세션을 확인한다. 모바일 safe-area·키보드·포커스 복귀·숫자 키패드·다섯 탭·차트 텍스트를 마무리한다.
-- [ ] **Step 4:** 위 E2E·타입 검사·빌드를 통과한다. 지원 브라우저에서 설치 동작을 확인하고 지원하지 않는 브라우저에는 정상 웹 사용을 제공한다. 실제 기기 확인을 못 했으면 자동 브라우저 결과와 구분하여 보고한다.
-- [ ] **Step 5:** M1 파일을 검토·스테이징하고 `git commit -m "feat: deliver installable mobile Kashflow experience"`.
+- [x] **Step 2:** `npm run test:e2e -- tests/e2e/mobile.spec.ts tests/e2e/privacy.spec.ts`로 미구현 동작의 실패를 확인한다.
+- [x] **Step 3:** Service Worker와 등록·새 버전 교체를 구현한다. `sharp`로 원본 SVG에서 192/512/maskable PNG를 생성하고 저장한다. 민감한 페이지·응답은 `Cache-Control: private, no-store`를 적용한다. 로그아웃 시 구독·상태를 비우고 다른 탭에 알리며 재진입 시 세션을 확인한다. 모바일 safe-area·키보드·포커스 복귀·숫자 키패드·다섯 탭·차트 텍스트를 마무리한다.
+- [x] **Step 4:** 위 E2E·타입 검사·빌드를 통과한다. 지원 브라우저에서 설치 동작을 확인하고 지원하지 않는 브라우저에는 정상 웹 사용을 제공한다. 실제 기기 확인을 못 했으면 자동 브라우저 결과와 구분하여 보고한다.
+- [x] **Step 5:** M1 파일을 검토·스테이징하고 `git commit -m "feat: deliver installable mobile Kashflow experience"`.
 
 ### Task M2: 재현 가능한 시작과 실데이터 검증
 
