@@ -11,3 +11,5 @@
 .budget-row{padding:16px 0;border-bottom:1px solid var(--line)}.budget-row:last-child{border:0}.budget-status{font-size:11px;text-align:right;margin-top:8px}.budget-row .progress-track{height:6px}
 
 .overdue-list{padding:20px}.overdue-list>summary{font-size:13px;cursor:pointer;color:var(--red)}.item-name{overflow-wrap:anywhere}.section-gap+.toolbar{margin-top:20px}
+.heading-dot{color:#6ba382}.chart-tooltip{padding:12px 14px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 18px #183c2420;border-radius:8px;font-size:11px}.chart-tooltip strong{display:block;margin-top:6px;color:var(--green)}.category-totals{margin-top:12px;border-top:1px solid var(--line);padding-top:5px}.forecast-notice{margin:0 23px 18px}.forecast-footnote{font-size:10px;color:#8b9a8e;padding:18px 23px;line-height:1.8;border-top:1px solid var(--line)}
+@media(max-width:720px){.forecast-notice{margin-inline:17px}.page-heading h1{font-size:25px}.forecast-footnote{padding-inline:17px}.table-wrap table{min-width:500px}}

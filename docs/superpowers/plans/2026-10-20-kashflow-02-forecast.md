@@ -115,7 +115,7 @@
 - Produces: `ForecastInput={today:LocalDate,currentCashKrw:Money,actuals:Transaction[],items:ForecastItem[]}`; `MonthForecast={month:Month,actualExpenseKrw:Money,expectedExpenseKrw:Money}`; `ForecastSummary={currentMonth:MonthForecast,nextMonth:MonthForecast,monthEndCashKrw:Money,overdueOutKrw:Money,items:ForecastItem[]}`; `buildForecast(input:ForecastInput):ForecastSummary`.
 - Produces: `getDashboard(ctx:SessionContext,today:LocalDate):Promise<{ledger:LedgerSnapshot,budgets:Record<string,BudgetSummary>,forecast:ForecastSummary}>`.
 
-- [ ] **Step 1:** `forecast-fixtures.ts`에 `forecastCase(overrides?:Partial<ForecastInput>):ForecastInput`를 정의한다. 기본값은 오늘 2026-10-20, 현금 90,000원, 10월 실제 지출 10,000원, 10/25 수입 50,000원, 10/31 지출 30,000원, 9/30 미결제 20,000원, 10/1 미수령 100,000원, 11/1 예정 지출 40,000원이다.
+- [x] **Step 1:** `forecast-fixtures.ts`에 `forecastCase(overrides?:Partial<ForecastInput>):ForecastInput`를 정의한다. 기본값은 오늘 2026-10-20, 현금 90,000원, 10월 실제 지출 10,000원, 10/25 수입 50,000원, 10/31 지출 30,000원, 9/30 미결제 20,000원, 10/1 미수령 100,000원, 11/1 예정 지출 40,000원이다.
   ```ts
   expect(buildForecast(forecastCase({}))).toMatchObject({
     currentMonth:{actualExpenseKrw:'10000',expectedExpenseKrw:'40000'},
@@ -123,7 +123,7 @@
   });
   ```
   조기 납부 40,000원의 거래를 이번 달에 추가하고 11월 회차를 paid로 바꾸면 11월 예상 0원이다. 연말·서울 월 경계·내부 이체·투자 자금 이동·환불·한도 없는 분류도 단언한다. E2E는 세부 내역 합과 요약 카드 금액 일치를 확인한다.
-- [ ] **Step 2:** `npm run test:unit -- tests/unit/forecast.test.ts`, `npm run test:e2e -- tests/e2e/dashboard.spec.ts`로 실패를 확인한다.
-- [ ] **Step 3:** ref로 실제 결제와 pending 회차를 상계한다. 현재·다음 달 지출과 월말 현금에 서로 다른 집계 정의를 적용하고 연체는 한 번만 반영한다. 예산 잔액·현금 잔액·실제 지출·예상 금액을 구분한 홈과 출처별 세부 목록·카테고리 차트를 구현한다.
-- [ ] **Step 4:** 위 테스트 및 P1–P3의 관련 테스트·타입 검사·빌드를 통과시킨다. 외부 시세 API 없이 이 계획의 전체 흐름을 사용할 수 있어야 한다.
-- [ ] **Step 5:** P4 파일을 검토·스테이징하고 `git commit -m "feat: show current and upcoming cash flow"`.
+- [x] **Step 2:** `npm run test:unit -- tests/unit/forecast.test.ts`, `npm run test:e2e -- tests/e2e/dashboard.spec.ts`로 실패를 확인한다.
+- [x] **Step 3:** ref로 실제 결제와 pending 회차를 상계한다. 현재·다음 달 지출과 월말 현금에 서로 다른 집계 정의를 적용하고 연체는 한 번만 반영한다. 예산 잔액·현금 잔액·실제 지출·예상 금액을 구분한 홈과 출처별 세부 목록·카테고리 차트를 구현한다.
+- [x] **Step 4:** 위 테스트 및 P1–P3의 관련 테스트·타입 검사·빌드를 통과시킨다. 외부 시세 API 없이 이 계획의 전체 흐름을 사용할 수 있어야 한다.
+- [x] **Step 5:** P4 파일을 검토·스테이징하고 `git commit -m "feat: show current and upcoming cash flow"`.
