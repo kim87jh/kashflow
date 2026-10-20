@@ -91,7 +91,7 @@
 - Produces: `saveDebtPayment(ctx:SessionContext,debtId:string,payment:Omit<DebtPayment,'id'|'transactionId'> & {id?:string},meta:MutationMeta):Promise<DebtPayment>`; `getDebtItems(ctx:SessionContext,asOf:LocalDate):Promise<ForecastItem[]>`.
 - Produces: `saveDebt(ctx:SessionContext,input:{debt:Omit<Debt,'id'|'version'> & {id?:string},terms:DebtTerms},meta:MutationMeta):Promise<Debt>`. 변경 시 기존 실제 상환 상세는 유지하고 terms 이력을 추가한다.
 
-- [ ] **Step 1:** 다음 입력·기대값과 원자적 기록 테스트를 작성한다.
+- [x] **Step 1:** 다음 입력·기대값과 원자적 기록 테스트를 작성한다.
   ```ts
   // 원금 100000, 기준일 2026-11-01, 연 12%, 1일 납부, 월 51000, 실제 납부 없음:
   expect(projection.schedule.map(x=>x.total)).toEqual(['51000','50500']);
@@ -101,10 +101,10 @@
   expect(interestOnly.estimatedEndOn).toBeNull();
   ```
   추가 단언: 0%·마지막 회차 조정·추가 원금·과거 금리 변경·기준일 이전 상환 제외·상환 취소; 원금+이자+수수료=거래액; 음수·과다 원금 거부; 실제 잔액은 예정 상환으로 감소하지 않음; 연체 회차와 미래 회차의 예상 원금 합은 실제 잔여 원금과 일치. 최대 1,200회차를 초과하면 `beyond_horizon`과 완료일 미정 상태를 반환한다.
-- [ ] **Step 2:** `npm run test:unit -- tests/unit/debts.test.ts`, `npm run test:integration -- tests/integration/debt-payments.integration.test.ts`로 실패를 확인한다.
-- [ ] **Step 3:** 실제 잔액과 예상표를 별도로 계산한다. 연 이율 입력 12는 12%이며 월 이자는 ROUND_HALF_UP이다. 미납 회차에 예상 원금을 배분한 뒤 나머지 미래 회차를 계산하여 원금 중복 예측을 막는다. 현재 금리 유지·미납금의 이번 달 정리 가정을 표시한다. RPC가 거래·상환 상세·version을 함께 저장/수정/삭제하며 잔액은 유효한 이력에서 다시 계산한다. 부채 CRUD·상환 폼·상환표·진행률 화면을 연결한다.
-- [ ] **Step 4:** 위 테스트와 `npm run test:e2e -- tests/e2e/debts.spec.ts`, 타입 검사를 통과한다. 상환 실패 시 현금 또는 원금만 바뀌는 상태가 없어야 한다.
-- [ ] **Step 5:** P3 파일을 검토·스테이징하고 `git commit -m "feat: track debt principal and repayment forecasts"`.
+- [x] **Step 2:** `npm run test:unit -- tests/unit/debts.test.ts`, `npm run test:integration -- tests/integration/debt-payments.integration.test.ts`로 실패를 확인한다.
+- [x] **Step 3:** 실제 잔액과 예상표를 별도로 계산한다. 연 이율 입력 12는 12%이며 월 이자는 ROUND_HALF_UP이다. 미납 회차에 예상 원금을 배분한 뒤 나머지 미래 회차를 계산하여 원금 중복 예측을 막는다. 현재 금리 유지·미납금의 이번 달 정리 가정을 표시한다. RPC가 거래·상환 상세·version을 함께 저장/수정/삭제하며 잔액은 유효한 이력에서 다시 계산한다. 부채 CRUD·상환 폼·상환표·진행률 화면을 연결한다.
+- [x] **Step 4:** 위 테스트와 `npm run test:e2e -- tests/e2e/debts.spec.ts`, 타입 검사를 통과한다. 상환 실패 시 현금 또는 원금만 바뀌는 상태가 없어야 한다.
+- [x] **Step 5:** P3 파일을 검토·스테이징하고 `git commit -m "feat: track debt principal and repayment forecasts"`.
 
 ### Task P4: 실제·예정 통합 대시보드
 
