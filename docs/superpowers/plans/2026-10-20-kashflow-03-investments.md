@@ -1,6 +1,6 @@
 # Kashflow 투자 연동 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 직접 등록한 국내·미국 주식·코인의 평가액과 관련 뉴스를 실제 제공처 데이터로 갱신한다.
 
@@ -45,7 +45,7 @@
 - Produces: `getHoldings(ctx:SessionContext,accountId?:string):Promise<{holdings:Holding[],instruments:Instrument[],version:string}>`; `saveHolding(ctx:SessionContext,input:Omit<Holding,'id'|'version'> & {id?:string},meta:MutationMeta):Promise<Holding>`; `deleteHolding(ctx:SessionContext,id:string,meta:MutationMeta):Promise<void>`.
 - Produces: `fingerprintHoldings(holdings:Holding[]):string` (`server/holdings.ts`). id 오름차순의 `id:version`들을 쉼표로 연결한 문자열의 SHA-256 hex를 사용하며 SQL RPC도 같은 순서·형식을 따른다. `getHoldings.version`은 이 값이다. `saveInvestmentAccount(ctx:SessionContext,input:{id?:string,name:string,kind:'brokerage'|'exchange',archived:boolean},meta:MutationMeta):Promise<{id:string,name:string,kind:'brokerage'|'exchange',archived:boolean,version:number}>`도 제공한다.
 
-- [ ] **Step 1:** `investment-fixtures.ts`에 기본 계좌와 `instrument(overrides?:Partial<Instrument>):Instrument`, `holding(overrides?:Partial<Holding>):Holding`, `quote(overrides?:Partial<Quote>):Quote`를 정의해 다음을 테스트한다.
+- [x] **Step 1:** `investment-fixtures.ts`에 기본 계좌와 `instrument(overrides?:Partial<Instrument>):Instrument`, `holding(overrides?:Partial<Holding>):Holding`, `quote(overrides?:Partial<Quote>):Quote`를 정의해 다음을 테스트한다.
   ```ts
   // 미국 주식 2주, 평균 $100, 현재 $110, USD/KRW 1400:
   expect(valuation).toMatchObject({complete:true,totalKrw:'308000',missing:[]});
@@ -54,10 +54,10 @@
   expect(noFx).toMatchObject({complete:false,totalKrw:null,partialKrw:'0'});
   ```
   추가 단언: 18자리 수량 유지, 중간 반올림 없이 최종 원화 합산, 0 보유량, 음수 수량·매수가와 12자리 초과 가격 거부, 같은 심볼/다른 providerId 구분, 여러 계좌 같은 종목 합산, 보유 수정이 현금 거래를 만들지 않음, 다른 사용자 접근 거부.
-- [ ] **Step 2:** `npm run test:unit -- tests/unit/valuation.test.ts`, `npm run test:integration -- tests/integration/holdings.integration.test.ts`로 실패를 확인한다.
-- [ ] **Step 3:** 계좌·종목·보유 테이블과 owner FK·수량 정밀도·버전 제약을 만든다. 종목 목록은 공용 읽기, 신규 식별자 등록은 인증된 사용자 요청을 서버에서 검증한다. 보유 추가·수정·삭제 RPC는 먼저 같은 투자 계좌 행을 잠가 스냅샷 쓰기와 직렬화한다. 보유 CRUD·계좌별 집계와 현지 손익·현재 환율 환산을 구현한다. 실현손익·환차손익으로 잘못 표시하지 않는다.
-- [ ] **Step 4:** 위 테스트와 타입 검사를 통과한다. 보유 데이터만 있고 API 설정이 없는 화면은 연결 필요 상태여야 하며 임의 가격을 보여주지 않는다.
-- [ ] **Step 5:** I1 파일을 검토·스테이징하고 `git commit -m "feat: manage holdings and precise portfolio valuations"`.
+- [x] **Step 2:** `npm run test:unit -- tests/unit/valuation.test.ts`, `npm run test:integration -- tests/integration/holdings.integration.test.ts`로 실패를 확인한다.
+- [x] **Step 3:** 계좌·종목·보유 테이블과 owner FK·수량 정밀도·버전 제약을 만든다. 종목 목록은 공용 읽기, 신규 식별자 등록은 인증된 사용자 요청을 서버에서 검증한다. 보유 추가·수정·삭제 RPC는 먼저 같은 투자 계좌 행을 잠가 스냅샷 쓰기와 직렬화한다. 보유 CRUD·계좌별 집계와 현지 손익·현재 환율 환산을 구현한다. 실현손익·환차손익으로 잘못 표시하지 않는다.
+- [x] **Step 4:** 위 테스트와 타입 검사를 통과한다. 보유 데이터만 있고 API 설정이 없는 화면은 연결 필요 상태여야 하며 임의 가격을 보여주지 않는다.
+- [x] **Step 5:** I1 파일을 검토·스테이징하고 `git commit -m "feat: manage holdings and precise portfolio valuations"`.
 
 ### Task I2: 실제 시세·환율 어댑터와 제한된 새로고침
 
