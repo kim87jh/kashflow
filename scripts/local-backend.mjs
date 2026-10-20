@@ -2,6 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,writeFileSync,readdirSync,chmodSync} from 'node:fs';
 import path from 'node:path';
 import {randomBytes,createHmac} from 'node:crypto';
+import {prepareRealtime} from './prepare-realtime.mjs';
 const dir=path.resolve('.cache/local-backend');mkdirSync(dir,{recursive:true,mode:0o700});
 const file=path.join(dir,'config.json');
 function token(role,secret){const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url');const body=encode({alg:'HS256',typ:'JWT'})+'.'+encode({iss:'supabase-local',role,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+315360000});return body+'.'+createHmac('sha256',secret).update(body).digest('base64url');}
@@ -32,9 +33,11 @@ try{
  // Official PostgreSQL image avoids the large optional extension image on VFS.
  ensure('kashflow-db','postgres:17-alpine',['-p','127.0.0.1:54322:5432','--mount','type=volume,source=kashflow-postgres,destination=/var/lib/postgresql/data'],{POSTGRES_PASSWORD:c.password,POSTGRES_INITDB_ARGS:'--auth-host=scram-sha-256',POSTGRES_HOST_AUTH_METHOD:'scram-sha-256'});
  await wait(()=>{try{return run(['exec','kashflow-db','pg_isready','-U','postgres']).includes('accepting');}catch{return false;}},'PostgreSQL');
- sql(`alter system set wal_level='logical'; alter system set max_replication_slots=20; alter system set max_wal_senders=20;`);
+ prepareRealtime();
+ sql(`alter system set wal_level='logical'; alter system set max_replication_slots=20; alter system set max_wal_senders=20; alter system set output_plugin_libraries=wal2json,pgoutput; select pg_reload_conf();`);
  if(sql('show wal_level;')!=='logical'){run(['restart','kashflow-db']);await wait(()=>run(['exec','kashflow-db','pg_isready','-U','postgres']).includes('accepting'),'PostgreSQL');}
  sql(`do $$ begin
+ if not exists(select 1 from pg_roles where rolname='dashboard_user') then create role dashboard_user nologin; end if;
  if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
  if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
  if not exists(select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
@@ -46,6 +49,7 @@ try{
  create schema if not exists auth authorization supabase_auth_admin;
  create schema if not exists extensions;
  create extension if not exists pgcrypto with schema extensions;
+ create schema if not exists realtime authorization supabase_admin;
  create schema if not exists _realtime;
  alter schema _realtime owner to supabase_admin;
  grant usage on schema public,auth,extensions to anon,authenticated,service_role;

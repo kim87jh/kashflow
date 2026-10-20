@@ -3,6 +3,7 @@ import type {SessionContext} from './auth';
 import {requireSessionContext} from './auth';
 import {DomainError,errorResponse} from './errors';
 import type {Json} from './supabase/database.types';
+import {hasSameOrigin} from './request-origin';
 export function toJson(value:unknown):Json{return JSON.parse(JSON.stringify(value)) as Json;}
 export function checkDatabaseError(error:{message:string;code?:string}|null):void{
  if(!error)return;
@@ -17,8 +18,7 @@ export function checkDatabaseError(error:{message:string;code?:string}|null):voi
 export async function api(request:Request,run:(ctx:SessionContext)=>Promise<unknown>):Promise<Response>{
  try{
   if(!['GET','HEAD','OPTIONS'].includes(request.method)){
-   const origin=request.headers.get('origin');
-   if(origin&&origin!==new URL(request.url).origin)throw new DomainError('INVALID_ORIGIN','허용되지 않은 요청입니다.',403);
+   if(!hasSameOrigin(request))throw new DomainError('INVALID_ORIGIN','허용되지 않은 요청입니다.',403);
   }
   const ctx=await requireSessionContext();
   return Response.json(await run(ctx),{headers:{'Cache-Control':'private, no-store'}});
