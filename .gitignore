@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.next-dev/
+.env*
+!.env.example
+.cache/
+.superpowers/
+test-results/
+playwright-report/
+.playwright/
+supabase/.temp/
+supabase/.branches/
+*.tsbuildinfo
