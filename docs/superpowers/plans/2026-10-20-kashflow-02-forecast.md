@@ -1,6 +1,6 @@
 # Kashflow 예정 현금흐름 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 실제 거래와 연결되는 예산·구독·상환 일정을 만들고 이번 달·다음 달 전망을 제공한다.
 
@@ -43,7 +43,7 @@
 - Produces: `setBudget(ctx:SessionContext,input:{categoryId:string,cap:Money|null,effectiveMonth:Month,scope:'month'|'default'},meta:MutationMeta):Promise<void>`; `getBudgets(ctx:SessionContext,month:Month):Promise<Record<string,BudgetSummary>>`. cap=null은 적용 월의 명시적인 한도 미설정이며 기본 한도로 복원하는 동작과 구분한다.
 - Produces: `resetMonthlyBudget(ctx:SessionContext,categoryId:string,month:Month,meta:MutationMeta):Promise<void>`는 해당 월 override만 제거하여 유효한 기본 규칙을 다시 사용한다.
 
-- [ ] **Step 1:** 아래 단언과 월별 규칙·override 통합 테스트를 작성한다.
+- [x] **Step 1:** 아래 단언과 월별 규칙·override 통합 테스트를 작성한다.
   ```ts
   expect(summarizeBudget(null,'1000')).toMatchObject({status:'unset',remaining:null});
   expect(summarizeBudget('0','0')).toMatchObject({status:'reached',remaining:'0'});
@@ -51,10 +51,10 @@
   expect(summarizeBudget('100000','8000').remaining).toBe('92000');
   ```
   기본 10월 한도 100,000원→11월부터 150,000원 변경 시 10월 유지, 11월 직접 한도 200,000원 우선, 다음 달로 잔액 이월 없음, 보관 분류의 과거 내역 유지, 다른 사용자 접근 거부를 검증한다.
-- [ ] **Step 2:** `npm run test:unit -- tests/unit/budgets.test.ts`, `npm run test:integration -- tests/integration/budgets.integration.test.ts`로 실패를 확인한다.
-- [ ] **Step 3:** 적용 시작 월별 `budget_rules`와 월 override를 만든다. 예산 패널·설정 폼·서버 검증·RLS·version을 구현하고 한도 미설정 수를 함께 표시한다. 수정한 데이터베이스 타입과 Realtime 구독을 갱신한다.
-- [ ] **Step 4:** 위 테스트와 `npm run test:e2e -- tests/e2e/budgets.spec.ts`, 타입 검사를 통과한다. E2E는 한도 10,000원·지출 12,000원→초과 2,000원 텍스트와 환불 후 해소를 확인한다.
-- [ ] **Step 5:** P1 파일을 검토·스테이징하고 `git commit -m "feat: add category budgets with monthly overrides"`.
+- [x] **Step 2:** `npm run test:unit -- tests/unit/budgets.test.ts`, `npm run test:integration -- tests/integration/budgets.integration.test.ts`로 실패를 확인한다.
+- [x] **Step 3:** 적용 시작 월별 `budget_rules`와 월 override를 만든다. 예산 패널·설정 폼·서버 검증·RLS·version을 구현하고 한도 미설정 수를 함께 표시한다. 수정한 데이터베이스 타입과 Realtime 구독을 갱신한다.
+- [x] **Step 4:** 위 테스트와 `npm run test:e2e -- tests/e2e/budgets.spec.ts`, 타입 검사를 통과한다. E2E는 한도 10,000원·지출 12,000원→초과 2,000원 텍스트와 환불 후 해소를 확인한다.
+- [x] **Step 5:** P1 파일을 검토·스테이징하고 `git commit -m "feat: add category budgets with monthly overrides"`.
 
 ### Task P2: 구독·반복·예정 거래와 실제 결제 연결
 
@@ -66,7 +66,7 @@
 - Produces: `expandSchedule(schedule:Schedule,revisions:ScheduleRevision[],exceptions:ScheduleException[],settled:OccurrenceRef[],range:{from:LocalDate,to:LocalDate}):ForecastItem[]`; `monthlyEquivalent(amount:Money,interval:'once'|'month'|'year'):Money|null`.
 - Produces: `getScheduledItems(ctx:SessionContext,range:{from:LocalDate,to:LocalDate}):Promise<ForecastItem[]>`; `settleSchedule(ctx:SessionContext,ref:OccurrenceRef,entry:TransactionInput,meta:MutationMeta):Promise<Transaction>`; `saveSchedule(ctx:SessionContext,input:ScheduleInput,meta:MutationMeta):Promise<Schedule>`. `ScheduleInput={schedule:Omit<Schedule,'id'|'version'> & {id?:string},revision:ScheduleRevision,exceptions:ScheduleException[]}`.
 
-- [ ] **Step 1:** `schedule-fixtures.ts`의 `schedule(overrides?:Partial<Schedule>):Schedule`와 위 계약의 직접 입력으로 다음 사례를 테스트한다.
+- [x] **Step 1:** `schedule-fixtures.ts`의 `schedule(overrides?:Partial<Schedule>):Schedule`와 위 계약의 직접 입력으로 다음 사례를 테스트한다.
   ```ts
   expect(monthlyEquivalent('120000','year')).toBe('10000');
   // expandSchedule의 월간 기준일 2026-01-31, 기간 02-01~03-31:
@@ -75,10 +75,10 @@
   expect(leapItems.map(x=>x.dueOn)).toEqual(['2027-02-28','2028-02-29']);
   ```
   추가 단언: 12월 15일 연간 120,000원은 12월 한 회차, 11월 0원; pause/cancel/revision이 과거 실제 거래를 보존; 회차 실제 날짜를 바꿔도 ref 유지; 두 요청 동시 결제는 거래 1개; 실제액 수정·삭제/연결 해제 시 재등장; 11월 회차를 10월 납부하면 pending 제외; 미래 빠른 입력은 `kind:'scheduled'`이며 현금·실제 지출 불변.
-- [ ] **Step 2:** `npm run test:unit -- tests/unit/schedules.test.ts`와 `npm run test:integration -- tests/integration/settlements.integration.test.ts`로 실패를 확인한다.
-- [ ] **Step 3:** 원래 anchor에서 각 회차 날짜를 계산하고 현재 달·다음 달·다음 결제일을 생성한다. 연체 표시에는 종료되지 않은 일정의 과거 미결제 회차도 포함한다. revision·exception·결제 ref를 DB에 보존한다. 거래와 회차는 같은 트랜잭션에서 연결하고 중복 제약을 적용한다. `/api/entries`는 미래 날짜를 once 일정으로 변환한다. 조회 목록·일정 폼·완료 확인·실제 거래 연결·인앱 미결제 표시를 구현한다.
-- [ ] **Step 4:** 위 테스트, `npm run test:e2e -- tests/e2e/subscriptions.spec.ts`, 타입 검사를 통과한다. 연간 환산액과 실제 청구액을 별도 확인한다.
-- [ ] **Step 5:** P2 파일을 검토·스테이징하고 `git commit -m "feat: connect recurring obligations to actual payments"`.
+- [x] **Step 2:** `npm run test:unit -- tests/unit/schedules.test.ts`와 `npm run test:integration -- tests/integration/settlements.integration.test.ts`로 실패를 확인한다.
+- [x] **Step 3:** 원래 anchor에서 각 회차 날짜를 계산하고 현재 달·다음 달·다음 결제일을 생성한다. 연체 표시에는 종료되지 않은 일정의 과거 미결제 회차도 포함한다. revision·exception·결제 ref를 DB에 보존한다. 거래와 회차는 같은 트랜잭션에서 연결하고 중복 제약을 적용한다. `/api/entries`는 미래 날짜를 once 일정으로 변환한다. 조회 목록·일정 폼·완료 확인·실제 거래 연결·인앱 미결제 표시를 구현한다.
+- [x] **Step 4:** 위 테스트, `npm run test:e2e -- tests/e2e/subscriptions.spec.ts`, 타입 검사를 통과한다. 연간 환산액과 실제 청구액을 별도 확인한다.
+- [x] **Step 5:** P2 파일을 검토·스테이징하고 `git commit -m "feat: connect recurring obligations to actual payments"`.
 
 ### Task P3: 부채와 실제·예상 상환
 

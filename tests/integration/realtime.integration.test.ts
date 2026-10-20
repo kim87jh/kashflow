@@ -23,5 +23,8 @@ it('화면과 같은 owner 필터 구독으로 거래 저장 변경을 전달한
   const before=changes;
   const tx=await a.client.rpc('save_transaction',{p_key:randomUUID(),p_input:{kind:'expense',accountId:account.data.id,categoryId:category.data.id,amount:'10000',occurredOn:'2026-10-20',toAccountId:null,memo:null,refundOfId:null,refundReason:null,occurrence:null}});expect(tx.error).toBeNull();
   await expect.poll(()=>changes,{timeout:10000}).toBeGreaterThan(before);
+  const afterInsert=changes;
+  expect((await a.client.rpc('delete_entity',{p_entity:'transactions',p_id:tx.data.id,p_key:randomUUID(),p_expected_version:tx.data.version})).error).toBeNull();
+  await expect.poll(()=>changes,{timeout:10000}).toBeGreaterThan(afterInsert);
  }finally{stop();}
 }),30000);
