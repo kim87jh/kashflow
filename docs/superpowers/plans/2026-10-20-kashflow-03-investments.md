@@ -94,7 +94,7 @@
 - Produces: `Article={title:string,publisher:string,publishedAt:string,url:string,instrumentId:string,relevance:'entity'|'keyword',summary:string|null}`; `normalizeArticles(raw:unknown,instrument:Instrument):Article[]`.
 - Produces: `getNews(ctx:SessionContext,instrumentId:string,now:Date):Promise<{articles:Article[],error:ProviderError|null,fetchedAt:string|null}>`.
 
-- [x] **Step 1:** Marketaux 공식 응답 계약과 인증·호출량·국내/미국/코인 검색 지원을 확인하고 fixture를 만든다. 테스트에서 같은 심볼의 다른 회사, 코인 동명, 중복 URL, 시간대, URL scheme을 검사한다.
+- [ ] **Step 1 (공식/실데이터 계약 확인 대기):** Marketaux 공식 응답 계약과 인증·호출량·국내/미국/코인 검색 지원을 확인하고 fixture를 만든다. 테스트에서 같은 심볼의 다른 회사, 코인 동명, 중복 URL, 시간대, URL scheme을 검사한다.
   ```ts
   expect(normalizeArticles([{url:'javascript:alert(1)'}], instrument)).toEqual([]);
   // 공식 응답 구조의 정상 기사 fixture:

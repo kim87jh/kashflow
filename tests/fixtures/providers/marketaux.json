@@ -1,1 +1,14 @@
-{"data":[{"title":"Apple updates its outlook","description":"Apple Inc. reports results.","url":"https://publisher.example/apple?utm_source=marketaux","source":"Example Publisher","published_at":"2026-10-20T09:00:00+09:00","entities":[{"symbol":"AAPL","name":"Apple Inc.","exchange":"NASDAQ","type":"equity"}]}]}
+{
+  "data": [
+    {
+      "title": "Apple updates its outlook",
+      "description": "Apple Inc. reports results.",
+      "url": "https://publisher.example/apple?utm_source=marketaux",
+      "source": "Example Publisher",
+      "published_at": "2026-10-20T09:00:00+09:00",
+      "entities": [
+        { "symbol": "AAPL", "name": "Apple Inc.", "exchange": "NASDAQ", "type": "equity" }
+      ]
+    }
+  ]
+}

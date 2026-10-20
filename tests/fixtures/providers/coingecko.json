@@ -1,1 +1,16 @@
-{"bitcoin":{"usd":110.123456789012,"krw":154172.8395046168,"usd_24h_change":1.25,"krw_24h_change":2.5,"last_updated_at":1792454400},"ethereum":{"usd":2000.5,"krw":2800700,"usd_24h_change":-0.25,"krw_24h_change":-0.1,"last_updated_at":1792454400}}
+{
+  "bitcoin": {
+    "usd": 110.123456789012,
+    "krw": 154172.8395046168,
+    "usd_24h_change": 1.25,
+    "krw_24h_change": 2.5,
+    "last_updated_at": 1792454400
+  },
+  "ethereum": {
+    "usd": 2000.5,
+    "krw": 2800700,
+    "usd_24h_change": -0.25,
+    "krw_24h_change": -0.1,
+    "last_updated_at": 1792454400
+  }
+}

@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "packageManager": "npm@11.9.0",
-  "engines": {"node": ">=24.19.0 <25"},
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
   "scripts": {
     "dev": "node --use-env-proxy node_modules/next/dist/bin/next dev --hostname 0.0.0.0",
     "start": "node --use-env-proxy node_modules/next/dist/bin/next start --hostname 0.0.0.0",
@@ -18,17 +20,39 @@
     "db:migrate": "node scripts/local-backend.mjs migrate",
     "db:types": "node scripts/generate-db-types.mjs",
     "dev:local": "node scripts/dev-local.mjs",
-    "user:create": "node scripts/create-user.mjs"
+    "user:create": "node scripts/create-user.mjs",
+    "pretest:live": "node scripts/check-live-env.mjs",
+    "test:live": "node --use-env-proxy node_modules/vitest/vitest.mjs run --config vitest.live.config.ts",
+    "format": "prettier --write src scripts tests public/sw.js public/offline.html *.ts *.json",
+    "format:check": "prettier --check src scripts tests public/sw.js public/offline.html *.ts *.json"
   },
   "dependencies": {
-    "next": "16.4.2", "react": "19.3.1", "react-dom": "19.3.1", "server-only": "0.0.1",
-    "@supabase/ssr": "0.12.7", "@supabase/supabase-js": "2.118.0",
-    "decimal.js": "10.6.0", "zod": "4.6.7", "date-fns": "4.4.0", "date-fns-tz": "3.2.0",
-    "lucide-react": "1.59.0", "recharts": "3.10.1"
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.118.0",
+    "date-fns": "4.4.0",
+    "date-fns-tz": "3.2.0",
+    "decimal.js": "10.6.0",
+    "lucide-react": "1.59.0",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.10.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "7.0.2", "@types/node": "24.19.2", "@types/react": "19.3.0", "@types/react-dom": "19.3.0",
-    "tailwindcss": "4.3.3", "@tailwindcss/postcss": "4.3.3", "postcss": "8.5.31",
-    "vitest": "5.0.5", "vite": "8.3.4", "@playwright/test": "1.64.1", "supabase": "2.121.0", "sharp": "0.35.5"
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "postcss": "8.5.31",
+    "prettier": "3.6.2",
+    "sharp": "0.35.5",
+    "supabase": "2.121.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
   }
 }

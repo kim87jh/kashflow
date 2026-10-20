@@ -65,7 +65,7 @@
 - Produces: `npm run test:live`는 `pretest:live = node scripts/check-live-env.mjs` 후 `vitest run --config vitest.live.config.ts`다. 사전 검사는 필요하면 무시된 `.env.local`을 비출력으로 읽고 KIS 두 키·CoinGecko 키·Marketaux 토큰 존재만 확인한다. 없으면 이름만 보고하고 exit 2로 끝내며 테스트가 실행됐다고 표시하지 않는다.
 - Produces: `KASHFLOW_E2E_PRODUCTION=1`이면 Playwright가 이미 빌드한 `npm run start`를 새로 띄운다. 기존 임의 서버를 재사용하지 않는다.
 
-- [ ] **Step 1:** 전체 실제 사용자 흐름 E2E와 실제 제공처 검사 파일을 작성한다. 국내 005930/KRX, 미국 AAPL/NAS, 코인 bitcoin의 실제 시세·통화·시각, USD/KRW의 양수 환율·기준 날짜, 세 자산의 관련 뉴스·출처·발행 시각·HTTP(S) 링크를 확인한다. 빈 검색 결과는 검색 기능 전체의 성공으로 간주하지 않고 해당 시장의 관련성 확인 대기로 보고한다.
+- [x] **Step 1:** 전체 실제 사용자 흐름 E2E와 실제 제공처 검사 파일을 작성한다. 국내 005930/KRX, 미국 AAPL/NAS, 코인 bitcoin의 실제 시세·통화·시각, USD/KRW의 양수 환율·기준 날짜, 세 자산의 관련 뉴스·출처·발행 시각·HTTP(S) 링크를 확인한다. 빈 검색 결과는 검색 기능 전체의 성공으로 간주하지 않고 해당 시장의 관련성 확인 대기로 보고한다.
   ```ts
   expect(krQuote.currency).toBe('KRW');
   expect(usQuote.currency).toBe('USD');
@@ -74,8 +74,8 @@
   expect(articles.length).toBeGreaterThan(0);
   ```
   `full-flow.spec.ts`는 계좌 시작 1,000,000원→지출 10,000원→구독 생성/완료→한도 초과→상환 생성/취소→두 번째 세션 갱신→투자 오류 상태→로그아웃을 검사한다. E2E의 외부 fixture 사용과 실제 API 검사는 구분한다.
-- [ ] **Step 2:** 실제 환경 조건을 확인하고 사전 검사·새 E2E에서 미구현 동작의 실패를 기록한다. 값이 없거나 접근이 거부된 결과는 외부 차단으로 분류한다. 키를 새로 요청하기 전에 기존 바인딩·프록시 경로·필요한 읽기 작업을 확인한다.
-- [ ] **Step 3:** 설치·로컬 시작·사전 검사·운영 E2E 설정을 완성한다. live config는 기본 suite와 분리하고 fetch mock 없이 한 worker에서 순차 실행한다. 개발 DB는 migration up으로 보존한다. 새 프로세스로 `db:start`와 `dev:local`을 실행하고 이번 작업이 기동한 프로세스만 종료/재시작한 뒤 같은 거래를 읽어 지속성을 확인한다. 설치 스크립트 2회 실행 뒤 tracked 파일·lockfile 무변경을 확인한다. 포트·인증·도메인 문제는 구체적으로 진단하고 필요한 설정만 추가한다.
+- [x] **Step 2:** 실제 환경 조건을 확인하고 사전 검사·새 E2E에서 미구현 동작의 실패를 기록한다. 값이 없거나 접근이 거부된 결과는 외부 차단으로 분류한다. 키를 새로 요청하기 전에 기존 바인딩·프록시 경로·필요한 읽기 작업을 확인한다.
+- [x] **Step 3:** 설치·로컬 시작·사전 검사·운영 E2E 설정을 완성한다. live config는 기본 suite와 분리하고 fetch mock 없이 한 worker에서 순차 실행한다. 개발 DB는 migration up으로 보존한다. 새 프로세스로 `db:start`와 `dev:local`을 실행하고 이번 작업이 기동한 프로세스만 종료/재시작한 뒤 같은 거래를 읽어 지속성을 확인한다. 설치 스크립트 2회 실행 뒤 tracked 파일·lockfile 무변경을 확인한다. 포트·인증·도메인 문제는 구체적으로 진단하고 필요한 설정만 추가한다.
 - [ ] **Step 4:** 아래 검사들을 실제 수행하고 `docs/validation.md`에 날짜·대상·결과·실행 수·차단 조건을 기록한다. 실패 원인을 설명하지 못한 필수 검사는 남겨두고 완료라고 표시하지 않는다.
   ```bash
   npm run test:unit
@@ -87,5 +87,7 @@
   git diff --check
   ```
   관련 변경 뒤 필요한 범위만 재실행한다. 정해진 검사가 통과하면 무관한 suite를 추가로 확대하지 않는다. API 한도·발급 대기와 미실행을 통과·실패·건너뜀과 구분한다.
-- [ ] **Step 5:** `docs/development.md`에 작동한 설치·시작·확인 명령, local/cloud 설정 분리, 개인 사용자 생성, API 키 이름·연결 조건·통신 호스트, 데이터 보존을 기록한다. 클라우드 설정 도구가 제공되면 검증한 `install_script`와 `start_skill`을 저장한다. start_skill에는 기존 체크아웃 사용·worktree 생성 금지·프로세스 재시작·준비 확인을 포함한다. 알려진 허용목록을 보존하고 새 도메인은 추가만 하며, 저장·현재 실행·게시를 구분한다. 도구가 없거나 저장되지 않았다면 문서 경로와 미저장 상태를 정확히 보고한다.
-- [ ] **Step 6:** 최종 변경을 독립 검토한다. Native는 전체 변경 한 번, 작업별 서브에이전트 방식은 각 작업 검토에 더해 전체 변경을 확인한다. 권한·금액·중복·시세 지연·모바일 입력·확인되지 않은 외부 조건을 중점 검토하고 발견된 결함을 수정·재검증한다. 문서·검증 파일을 스테이징한 뒤 `git commit -m "chore: verify reproducible Kashflow development workflow"`.
+- [x] **Step 5:** `docs/development.md`에 작동한 설치·시작·확인 명령, local/cloud 설정 분리, 개인 사용자 생성, API 키 이름·연결 조건·통신 호스트, 데이터 보존을 기록한다. 클라우드 설정 도구가 제공되면 검증한 `install_script`와 `start_skill`을 저장한다. start_skill에는 기존 체크아웃 사용·worktree 생성 금지·프로세스 재시작·준비 확인을 포함한다. 알려진 허용목록을 보존하고 새 도메인은 추가만 하며, 저장·현재 실행·게시를 구분한다. 도구가 없거나 저장되지 않았다면 문서 경로와 미저장 상태를 정확히 보고한다.
+- [x] **Step 6:** 최종 변경을 독립 검토한다. Native는 전체 변경 한 번, 작업별 서브에이전트 방식은 각 작업 검토에 더해 전체 변경을 확인한다. 권한·금액·중복·시세 지연·모바일 입력·확인되지 않은 외부 조건을 중점 검토하고 발견된 결함을 수정·재검증한다. 문서·검증 파일을 스테이징한 뒤 `git commit -m "chore: verify reproducible Kashflow development workflow"`.
+
+현재 Step 4의 로컬 자동 검증은 통과했으나 외부 실데이터 검증은 키·네트워크·Marketaux 공식 계약 대기로 남습니다. 전체 완료를 의미하지 않습니다. 세부 근거는 `docs/validation.md`를 확인합니다.

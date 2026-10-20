@@ -1,0 +1,7 @@
+node_modules
+.next
+.next-dev
+.cache
+.superpowers
+next-env.d.ts
+src/lib/supabase/database.types.ts
