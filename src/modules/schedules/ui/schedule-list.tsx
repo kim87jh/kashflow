@@ -7,10 +7,12 @@ import { useWorkspace } from '@/modules/ledger/ui/use-ledger';
 import { useMutation } from '@/lib/client-request';
 import { formatKrw, sumMoney } from '@/modules/ledger/money';
 import type { ForecastItem } from '@/modules/forecast/types';
-import type { TransactionInput } from '@/modules/ledger/types';
+import type { OccurrenceRef, TransactionInput } from '@/modules/ledger/types';
 import type { StoredSchedule } from '../types';
 import { expandSchedule, monthlyEquivalent, anchoredDate, scheduleContextOn } from '../expand';
 import { ScheduleForm } from './schedule-form';
+import { subscriptionSummary } from '@/modules/forecast/summaries';
+import { CategoryBreakdown } from '@/components/category-breakdown';
 export function ScheduleList() {
   const { data, error } = useWorkspace(),
     [editing, setEditing] = useState<StoredSchedule | null | undefined>(),
@@ -41,6 +43,7 @@ export function ScheduleList() {
     rows.filter((i) => i.state === 'pending' && i.direction === 'out').map((i) => i.amount),
   );
   const overdue = all.filter((i) => i.state === 'pending' && i.dueOn < today);
+  const summary = useMemo(() => subscriptionSummary(schedules, today), [schedules, today]);
   return (
     <div className="page">
       <div className="page-heading">
@@ -58,6 +61,61 @@ export function ScheduleList() {
         <p role="alert" className="notice error">
           {error}
         </p>
+      )}
+      {schedules.length > 0 && (
+        <>
+          <div className="stat-grid">
+            <section className="card stat highlight">
+              <div className="stat-label">전체 구독</div>
+              <div className="stat-value" data-testid="subscription-count">
+                {summary.subscriptionCount}
+                <small>개</small>
+              </div>
+              <div className="stat-foot">활성 중인 월·연 구독</div>
+            </section>
+            <section className="card stat">
+              <div className="stat-label">전체 구독 비용</div>
+              <div className="stat-value" data-testid="subscription-cost">
+                {formatKrw(summary.subscriptionMonthlyKrw)}
+              </div>
+              <div className="stat-foot">
+                월 환산 · 연 {formatKrw(String(BigInt(summary.subscriptionMonthlyKrw) * 12n))}
+              </div>
+            </section>
+            <section className="card stat">
+              <div className="stat-label">정기 지출</div>
+              <div className="stat-value">
+                {summary.recurringCount}
+                <small>개</small>
+              </div>
+              <div className="stat-foot">월 환산 {formatKrw(summary.recurringMonthlyKrw)}</div>
+            </section>
+            <section className="card stat">
+              <div className="stat-label">구독 + 정기 지출</div>
+              <div className="stat-value">
+                {formatKrw(
+                  String(
+                    BigInt(summary.subscriptionMonthlyKrw) + BigInt(summary.recurringMonthlyKrw),
+                  ),
+                )}
+              </div>
+              <div className="stat-foot">매달 나가는 고정 비용</div>
+            </section>
+          </div>
+          {summary.byCategory.length > 0 && (
+            <section className="card">
+              <div className="card-head">
+                <div>
+                  <h2>카테고리별 구독 · 정기 지출</h2>
+                  <p className="item-meta">활성 일정의 월 환산 비용</p>
+                </div>
+              </div>
+              <div className="card-body">
+                <CategoryBreakdown rows={summary.byCategory} categories={data?.categories ?? []} />
+              </div>
+            </section>
+          )}
+        </>
       )}
       {!data?.accounts.length && (
         <div className="notice">
@@ -262,7 +320,7 @@ function PaymentForm({
         onSubmit={async (e) => {
           e.preventDefault();
           const entry: TransactionInput = selected
-            ? { ...selected, occurrence: item.ref }
+            ? { ...selected, occurrence: item.ref as OccurrenceRef }
             : {
                 kind,
                 amount,
@@ -273,7 +331,7 @@ function PaymentForm({
                 memo: schedule.name,
                 refundOfId: null,
                 refundReason: null,
-                occurrence: item.ref,
+                occurrence: item.ref as OccurrenceRef,
               };
           if (
             await run(`/api/schedules/${schedule.id}`, { ref: item.ref, entry }, selected?.version)

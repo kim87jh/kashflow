@@ -9,6 +9,9 @@ import {
   ArrowRight,
   RefreshCw,
   ChartNoAxesColumnIncreasing,
+  ShieldAlert,
+  ShieldCheck,
+  Shield,
 } from 'lucide-react';
 import {
   BarChart,
@@ -25,6 +28,8 @@ import { formatKrw, Decimal } from '@/modules/ledger/money';
 import { makeDashboard, type DashboardSource } from '../snapshot';
 import type { StoredSchedule } from '@/modules/schedules/types';
 import type { StoredDebt } from '@/modules/debts/types';
+import { BudgetBar } from '@/modules/budgets/ui/budget-bar';
+import { budgetBar } from '@/modules/budgets/calculate';
 export function Dashboard() {
   const { data, error, refresh } = useWorkspace();
   const result = useMemo(
@@ -50,7 +55,8 @@ export function Dashboard() {
         )}
       </div>
     );
-  const { ledger, budgets, forecast } = result;
+  const { ledger, budgets, forecast, living } = result;
+  const methods = data.paymentMethods ?? [];
   const chart = data.categories
     .filter(
       (c) =>
@@ -62,6 +68,7 @@ export function Dashboard() {
       name: c.name,
       money: ledger.totals.categorySpent[c.id],
       value: Number(ledger.totals.categorySpent[c.id]),
+      over: budgets[c.id]?.status === 'over',
     }))
     .toSorted((a, b) => b.value - a.value);
   const schedules = (data.schedules ?? []) as StoredSchedule[],
@@ -144,6 +151,53 @@ export function Dashboard() {
           <div className="stat-foot">미결제 유출을 이번 달 정리하는 가정</div>
         </section>
       </div>
+      <section className={`card living-card ${living.level}`} data-testid="living-budget">
+        <div className="living-main">
+          <div className="stat-label">
+            {living.level === 'danger' ? (
+              <ShieldAlert size={15} />
+            ) : living.level === 'safe' ? (
+              <ShieldCheck size={15} />
+            ) : (
+              <Shield size={15} />
+            )}
+            이번 달 가용 생활비
+          </div>
+          <div className="stat-value" data-testid="living-available">
+            {formatKrw(living.availableKrw)}
+          </div>
+          <p className="living-formula">
+            월 수입 {formatKrw(living.incomeKrw)} − 부채 · 할부 상환{' '}
+            {formatKrw(living.fixed.debtKrw)} − 구독 · 정기 지출{' '}
+            {formatKrw(living.fixed.scheduleKrw)}
+          </p>
+        </div>
+        <div className="living-check">
+          <span className={`living-badge ${living.level}`}>
+            {living.level === 'danger'
+              ? '위험'
+              : living.level === 'caution'
+                ? '주의'
+                : living.level === 'safe'
+                  ? '여유'
+                  : '확인 필요'}
+          </span>
+          {living.hasEssential ? (
+            <p>
+              지난달 필수 지출 <strong>{formatKrw(living.lastEssentialKrw)}</strong>
+              <br />
+              {new Decimal(living.marginKrw).isNegative()
+                ? `가용 생활비가 ${formatKrw(new Decimal(living.marginKrw).neg().toFixed(0))} 부족해요.`
+                : `필수 지출을 빼고 ${formatKrw(living.marginKrw)} 남아요.`}
+            </p>
+          ) : (
+            <p>
+              식비 · 주거비처럼 꼭 나가는 지출 카테고리에 ‘필수’를 표시하면 지난달 필수 지출과
+              비교해 알려 드려요.
+            </p>
+          )}
+        </div>
+      </section>
       {!data.accounts.length && (
         <section className="card empty">
           <div className="empty-icon">
@@ -169,29 +223,29 @@ export function Dashboard() {
           <div className="card-body">
             {chart.length ? (
               <>
-                <div className="chart-box" role="img" aria-label="카테고리별 실제 순지출 막대 차트">
+                <div
+                  className="chart-box"
+                  role="img"
+                  aria-label="카테고리별 실제 순지출 세로 막대 차트"
+                >
                   <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                    <BarChart
-                      data={chart}
-                      layout="vertical"
-                      margin={{ left: 0, right: 20, top: 12, bottom: 5 }}
-                    >
+                    <BarChart data={chart} margin={{ left: 0, right: 8, top: 12, bottom: 5 }}>
                       <XAxis
-                        type="number"
+                        dataKey="name"
+                        interval={0}
+                        tick={{ fontSize: 10, fill: '#6c7f72' }}
+                        tickFormatter={(v: string) => (v.length > 5 ? `${v.slice(0, 5)}…` : v)}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        width={44}
                         tick={{ fontSize: 9, fill: '#97a198' }}
                         axisLine={false}
                         tickLine={false}
                         tickFormatter={(value) =>
                           Math.abs(value) >= 10000 ? `${value / 10000}만` : String(value)
                         }
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={65}
-                        tick={{ fontSize: 11, fill: '#6c7f72' }}
-                        axisLine={false}
-                        tickLine={false}
                       />
                       <Tooltip
                         cursor={{ fill: '#f3f7f4' }}
@@ -204,10 +258,13 @@ export function Dashboard() {
                           ) : null
                         }
                       />
-                      <ReferenceLine x={0} stroke="#dce7df" />
-                      <Bar dataKey="value" radius={[0, 5, 5, 0]} maxBarSize={22}>
+                      <ReferenceLine y={0} stroke="#dce7df" />
+                      <Bar dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={38}>
                         {chart.map((row) => (
-                          <Cell key={row.name} fill={row.value < 0 ? '#6eaeb6' : '#65a17e'} />
+                          <Cell
+                            key={row.name}
+                            fill={row.value < 0 ? '#6eaeb6' : row.over ? '#ce8074' : '#65a17e'}
+                          />
                         ))}
                       </Bar>
                     </BarChart>
@@ -243,35 +300,26 @@ export function Dashboard() {
               .slice(0, 4)
               .map((c) => {
                 const b = budgets[c.id],
-                  pct =
-                    b.cap && b.cap !== '0'
-                      ? Decimal.min(
-                          100,
-                          Decimal.max(0, new Decimal(b.spent).div(b.cap).mul(100)),
-                        ).toNumber()
-                      : b.status === 'over'
-                        ? 100
-                        : 0;
+                  level = budgetBar(b).level;
                 return (
                   <div className="budget-row" key={c.id}>
                     <div className="row between">
                       <span className="item-name">{c.name}</span>
-                      <span className={`item-meta ${b.status === 'over' ? 'negative' : ''}`}>
+                      <span
+                        className={`item-meta ${level === 'over' ? 'negative' : level === 'near' || level === 'reached' ? 'warning-text' : ''}`}
+                      >
                         {b.status === 'unset'
                           ? '한도 미설정'
                           : b.status === 'over'
                             ? `${formatKrw(b.over)} 초과`
                             : b.status === 'reached'
                               ? '한도 도달'
-                              : `${formatKrw(b.remaining!)} 남음`}
+                              : level === 'near'
+                                ? `한도 임박 · ${formatKrw(b.remaining!)} 남음`
+                                : `${formatKrw(b.remaining!)} 남음`}
                       </span>
                     </div>
-                    <div className="progress-track">
-                      <div
-                        className={`progress-fill ${b.status === 'over' ? 'over' : ''}`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
+                    <BudgetBar summary={b} />
                     <p className="item-meta">
                       {formatKrw(b.spent)}
                       {b.cap !== null ? ` / ${formatKrw(b.cap)}` : ''}
@@ -285,7 +333,11 @@ export function Dashboard() {
                 : '남은 한도는 다음 달로 이월되지 않아요.'}
             </p>
             <div className="notice section-gap">
-              이번 달 실제 수입 <strong>{formatKrw(ledger.totals.incomeKrw)}</strong>
+              월 수입 <strong>{formatKrw(result.income.totalKrw)}</strong> · 받은 수입{' '}
+              {formatKrw(result.income.receivedKrw)}
+              {result.income.pendingKrw !== '0'
+                ? ` + 받을 예정 ${formatKrw(result.income.pendingKrw)}`
+                : ''}
             </div>
           </div>
         </section>
@@ -320,18 +372,30 @@ export function Dashboard() {
             <tbody>
               {items.slice(0, 100).map((item) => {
                 const isDebt = item.ref.source === 'debt',
+                  isCard = item.ref.source === 'card',
                   name = isDebt
                     ? debts.find((d) => d.id === item.ref.sourceId)?.name
-                    : schedules.find((s) => s.id === item.ref.sourceId)?.name;
+                    : isCard
+                      ? methods.find((m) => m.id === item.ref.sourceId)?.name
+                      : schedules.find((s) => s.id === item.ref.sourceId)?.name;
                 return (
                   <tr key={`${item.ref.source}:${item.ref.sourceId}:${item.ref.scheduledOn}`}>
                     <td>{item.dueOn}</td>
                     <td>
-                      <Link className="item-name" href={isDebt ? '/debts' : '/subscriptions'}>
+                      <Link
+                        className="item-name"
+                        href={isDebt ? '/debts' : isCard ? '/accounts' : '/subscriptions'}
+                      >
                         {name ?? '예정 거래'}
                       </Link>
                       <div className="item-meta">
-                        {isDebt ? '부채 상환' : item.kind === 'subscription' ? '구독' : '예정 거래'}
+                        {isDebt
+                          ? '부채 · 할부 상환'
+                          : isCard
+                            ? '신용카드 대금'
+                            : item.kind === 'subscription'
+                              ? '구독'
+                              : '예정 거래'}
                       </div>
                     </td>
                     <td>

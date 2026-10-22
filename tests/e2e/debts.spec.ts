@@ -6,9 +6,9 @@ test('실제 상환·과다 상환 거절·취소는 현금과 원금을 함께 
   withLocalUsers(async (users) => {
     await loginAsLocalUser(page, users.a);
     await createLedgerSetup(page);
-    await page.getByRole('link', { name: '부채 관리', exact: true }).click();
-    await page.getByRole('button', { name: '부채 추가', exact: true }).click();
-    const loan = page.getByRole('dialog', { name: '부채 추가' });
+    await page.getByRole('link', { name: '부채 · 할부 관리', exact: true }).click();
+    await page.getByRole('button', { name: '부채 · 할부 추가', exact: true }).click();
+    const loan = page.getByRole('dialog', { name: '부채 · 할부 추가' });
     await loan.getByLabel('부채 이름').fill('내 대출');
     await loan.getByLabel('등록 원금').fill('100000');
     await loan.getByLabel('연 이율 (%)').fill('12');
@@ -31,7 +31,7 @@ test('실제 상환·과다 상환 거절·취소는 현금과 원금을 함께 
     await page.getByRole('link', { name: '지출 · 예산', exact: true }).click();
     await expect(page.getByTestId('cash-balance')).toHaveText('80,000원');
     await expect(page.getByTestId('month-expense')).toHaveText('20,000원');
-    await page.getByRole('link', { name: '부채 관리', exact: true }).click();
+    await page.getByRole('link', { name: '부채 · 할부 관리', exact: true }).click();
     await page.getByRole('button', { name: '상환 취소', exact: true }).click();
     const cancel = page.getByRole('dialog', { name: '상환 취소' });
     await cancel.getByRole('button', { name: '상환 취소 확정', exact: true }).click();
@@ -39,7 +39,7 @@ test('실제 상환·과다 상환 거절·취소는 현금과 원금을 함께 
     await expect(page.getByTestId('debt-outstanding')).toHaveText('100,000원');
     await page.getByRole('link', { name: '지출 · 예산', exact: true }).click();
     await expect(page.getByTestId('cash-balance')).toHaveText('100,000원');
-    await page.getByRole('link', { name: '부채 관리', exact: true }).click();
+    await page.getByRole('link', { name: '부채 · 할부 관리', exact: true }).click();
     await page.getByRole('button', { name: '부채 삭제', exact: true }).click();
     const remove = page.getByRole('dialog', { name: '부채 삭제' });
     await remove.getByRole('button', { name: '부채 삭제 확정', exact: true }).click();

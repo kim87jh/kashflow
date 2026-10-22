@@ -14,19 +14,27 @@ const ruleSchema = z.object({
   id: idSchema,
   categoryId: idSchema,
   cap: moneySchema.nullable(),
+  capPercent: z.string().nullable().default(null),
   effectiveMonth: monthSchema,
   scope: z.enum(['month', 'default']),
   version: z.number().int().positive(),
 });
-export const budgetInput = z.object({
-  categoryId: idSchema,
-  cap: moneySchema.nullable(),
-  effectiveMonth: monthSchema,
-  scope: z.enum(['month', 'default']),
-});
+export const percentSchema = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,2})(\.\d{1,2})?$/, '비율은 소수점 둘째 자리까지 입력해 주세요.')
+  .refine((v) => Number(v) > 0 && Number(v) <= 100, '비율은 0보다 크고 100 이하로 입력해 주세요.');
+export const budgetInput = z
+  .object({
+    categoryId: idSchema,
+    cap: moneySchema.nullable(),
+    capPercent: percentSchema.nullable().default(null),
+    effectiveMonth: monthSchema,
+    scope: z.enum(['month', 'default']),
+  })
+  .refine((v) => v.cap === null || v.capPercent === null, '금액과 비율 중 하나만 입력해 주세요.');
 export async function setBudget(
   ctx: SessionContext,
-  input: z.infer<typeof budgetInput>,
+  input: z.input<typeof budgetInput>,
   meta: MutationMeta,
 ): Promise<void> {
   const parsed = budgetInput.parse(input),

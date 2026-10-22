@@ -84,7 +84,16 @@ export function useLedger(month: Month) {
   const snapshot = useMemo(
     () =>
       data
-        ? { ...data, totals: calculateLedger(data.accounts, data.transactions, data.today, month) }
+        ? {
+            ...data,
+            totals: calculateLedger(
+              data.accounts,
+              data.transactions,
+              data.today,
+              month,
+              data.paymentMethods ?? [],
+            ),
+          }
         : null,
     [data, month],
   );

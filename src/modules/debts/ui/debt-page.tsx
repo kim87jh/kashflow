@@ -9,6 +9,8 @@ import { projectDebt } from '../project';
 import type { StoredDebt, StoredDebtPayment, DebtProjection } from '../types';
 import { DebtForm } from './debt-form';
 import { PaymentForm } from './payment-form';
+import { debtSummary } from '@/modules/forecast/summaries';
+import { CategoryBreakdown } from '@/components/category-breakdown';
 const statusLabels: Record<DebtProjection['status'], string> = {
   paid: '완납',
   amortizing: '상환 진행 중',
@@ -19,6 +21,7 @@ export function DebtPage() {
   const { data, error, refresh } = useWorkspace(),
     { run, busy, error: mutationError } = useMutation();
   const debts = (data?.debts ?? []) as StoredDebt[];
+  const summary = data ? debtSummary(debts, data.today) : null;
   const [editing, setEditing] = useState<StoredDebt | null | undefined>(),
     [pay, setPay] = useState<{ debt: StoredDebt; value?: StoredDebtPayment } | null>(null),
     [cancel, setCancel] = useState<StoredDebtPayment | null>(null),
@@ -28,18 +31,56 @@ export function DebtPage() {
       <div className="page-heading">
         <div>
           <div className="eyebrow">A LITTLE CLOSER TO FREEDOM</div>
-          <h1>부채 관리</h1>
+          <h1>부채 · 할부 관리</h1>
           <p className="muted">얼마나 갚았는지, 언제 가벼워지는지.</p>
         </div>
         <button disabled={!data} className="button primary" onClick={() => setEditing(null)}>
           <Plus size={16} />
-          부채 추가
+          부채 · 할부 추가
         </button>
       </div>
       {error && (
         <p role="alert" className="notice error">
           {error}
         </p>
+      )}
+      {summary && debts.length > 0 && (
+        <>
+          <div className="stat-grid three">
+            <section className="card stat highlight">
+              <div className="stat-label">전체 부채 · 할부</div>
+              <div className="stat-value" data-testid="debt-count">
+                {summary.count}
+                <small>건</small>
+              </div>
+              <div className="stat-foot">아직 다 갚지 않은 항목</div>
+            </section>
+            <section className="card stat">
+              <div className="stat-label">남은 원금 합계</div>
+              <div className="stat-value" data-testid="debt-outstanding-total">
+                {formatKrw(summary.outstandingKrw)}
+              </div>
+              <div className="stat-foot">실제 상환 기록 기준</div>
+            </section>
+            <section className="card stat">
+              <div className="stat-label">월 상환 비용</div>
+              <div className="stat-value" data-testid="debt-monthly-total">
+                {formatKrw(summary.monthlyKrw)}
+              </div>
+              <div className="stat-foot">현재 조건의 월 납입액 합계</div>
+            </section>
+          </div>
+          {summary.byCategory.length > 0 && (
+            <section className="card">
+              <div className="card-head">
+                <h2>카테고리별 부채 · 할부</h2>
+              </div>
+              <div className="card-body">
+                <CategoryBreakdown rows={summary.byCategory} categories={data?.categories ?? []} />
+              </div>
+            </section>
+          )}
+        </>
       )}
       {!debts.length && (
         <section className="card empty">

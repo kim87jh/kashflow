@@ -26,7 +26,7 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
     );
   const locked = !!value?.payments.length;
   return (
-    <Modal title={value ? '부채 수정' : '부채 추가'} onClose={onClose}>
+    <Modal title={value ? '부채 · 할부 수정' : '부채 · 할부 추가'} onClose={onClose}>
       <form
         className="form-stack"
         onSubmit={async (e) => {

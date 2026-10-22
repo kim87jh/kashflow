@@ -39,12 +39,15 @@ export const transactionSchema = z
     refundOfId: idSchema.nullable().default(null),
     refundReason: z.string().max(500).nullable().default(null),
     occurrence: occurrenceSchema.nullable().default(null),
+    paymentMethodId: idSchema.nullable().default(null),
   })
   .superRefine((v, c) => {
     if (v.kind === 'transfer' && (!v.toAccountId || v.toAccountId === v.accountId))
       c.addIssue({ code: 'custom', message: '서로 다른 출금·입금 계좌를 선택해 주세요.' });
     if (['income', 'expense', 'refund', 'debt_payment'].includes(v.kind) && !v.categoryId)
       c.addIssue({ code: 'custom', message: '카테고리를 선택해 주세요.' });
+    if (v.paymentMethodId && !['expense', 'refund'].includes(v.kind))
+      c.addIssue({ code: 'custom', message: '결제수단은 지출과 환불에만 지정할 수 있어요.' });
   });
 export const accountSchema = z.object({
   id: idSchema.optional(),
@@ -60,8 +63,25 @@ export const categorySchema = z.object({
   name: z.string().trim().min(1).max(40),
   kind: z.enum(['income', 'expense']),
   favorite: z.boolean().default(false),
+  essential: z.boolean().default(false),
   archived: z.boolean().default(false),
 });
+const dayOfMonth = z.number().int().min(1).max(31);
+export const paymentMethodSchema = z
+  .object({
+    id: idSchema.optional(),
+    name: z.string().trim().min(1, '이름을 입력해 주세요.').max(40),
+    kind: z.enum(['cash', 'check', 'credit']),
+    accountId: idSchema,
+    closingDay: dayOfMonth.nullable().default(null),
+    payDay: dayOfMonth.nullable().default(null),
+    archived: z.boolean().default(false),
+  })
+  .superRefine((v, c) => {
+    if (v.kind === 'credit' && (!v.closingDay || !v.payDay))
+      c.addIssue({ code: 'custom', message: '신용카드는 이용 마감일과 결제일을 입력해 주세요.' });
+  })
+  .transform((v) => (v.kind === 'credit' ? v : { ...v, closingDay: null, payDay: null }));
 export const mutationSchema = z.object({
   key: idSchema,
   expectedVersion: z.number().int().positive().optional(),

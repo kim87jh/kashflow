@@ -7,8 +7,9 @@ import { formatKrw } from '../money';
 import { accountBalances } from '../calculate';
 import type { CashAccount, Category, Transaction, SavedEntry } from '../types';
 import { AccountForm } from './account-form';
-import { CategoryForm } from './category-form';
-import { QuickExpenseDialog, kindLabels } from './quick-expense-dialog';
+import { CategoryForm, pendingDeleted } from './category-form';
+import { CategorySettings } from './category-settings';
+import { QuickExpenseDialog, kindLabels, methodKindLabels } from './quick-expense-dialog';
 import { BudgetPanel } from '@/modules/budgets/ui/budget-panel';
 import { useMutation } from '@/lib/client-request';
 export function LedgerStats({ month }: { month: string }) {
@@ -53,6 +54,7 @@ export function LedgerPage() {
     [accountFilter, setAccountFilter] = useState(''),
     [account, setAccount] = useState<CashAccount | null | undefined>(),
     [category, setCategory] = useState<Category | null | undefined>(),
+    [adding, setAdding] = useState(false),
     [edit, setEdit] = useState<Transaction | null>(null),
     [refund, setRefund] = useState<Transaction | null>(null),
     [remove, setRemove] = useState<Transaction | null>(null);
@@ -72,7 +74,19 @@ export function LedgerPage() {
           (!accountFilter || t.accountId === accountFilter || t.toAccountId === accountFilter),
       )
       .toSorted((a, b) => b.occurredOn.localeCompare(a.occurredOn)) ?? [];
-  const balances = data ? accountBalances(data.accounts, data.transactions, data.today) : {};
+  const balances = data
+    ? accountBalances(data.accounts, data.transactions, data.today, data.paymentMethods ?? [])
+    : {};
+  const categoryName = (id: string | null) => {
+    const c = data?.categories.find((x) => x.id === id);
+    return c ? `${c.name}${c.archived ? ' (삭제됨)' : ''}` : null;
+  };
+  const deleted = data
+    ? [
+        ...pendingDeleted(data.categories, data.transactions, 'expense'),
+        ...pendingDeleted(data.categories, data.transactions, 'income'),
+      ]
+    : [];
   return (
     <div className="page">
       <div className="page-heading">
@@ -105,7 +119,7 @@ export function LedgerPage() {
               </button>
             ))}
         </div>
-        <button className="button secondary compact" onClick={() => setCategory(null)}>
+        <button className="button secondary compact" onClick={() => setAdding(true)}>
           카테고리 추가
         </button>
       </div>
@@ -134,6 +148,7 @@ export function LedgerPage() {
               {data?.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
+                  {c.archived ? ' (삭제됨)' : ''}
                 </option>
               ))}
             </select>
@@ -168,15 +183,24 @@ export function LedgerPage() {
                   <td>{t.occurredOn.slice(5)}</td>
                   <td>
                     <div className="item-name">
-                      {data?.categories.find((c) => c.id === t.categoryId)?.name ??
-                        kindLabels[t.kind]}
+                      {categoryName(t.categoryId) ?? kindLabels[t.kind]}
                     </div>
                     <div className="item-meta">
                       {kindLabels[t.kind]}
                       {t.memo ? ` · ${t.memo}` : ''}
                     </div>
                   </td>
-                  <td>{data?.accounts.find((a) => a.id === t.accountId)?.name}</td>
+                  <td>
+                    {data?.accounts.find((a) => a.id === t.accountId)?.name}
+                    {(() => {
+                      const m = data?.paymentMethods?.find((x) => x.id === t.paymentMethodId);
+                      return m ? (
+                        <div className="item-meta">
+                          {methodKindLabels[m.kind]} · {m.name}
+                        </div>
+                      ) : null;
+                    })()}
+                  </td>
                   <td
                     className={`amount ${t.kind === 'income' || t.kind === 'refund' ? 'positive' : ''}`}
                   >
@@ -219,14 +243,39 @@ export function LedgerPage() {
       </section>
       <section className="card section-gap">
         <div className="card-head">
-          <h2>나의 카테고리</h2>
+          <div>
+            <h2>나의 카테고리</h2>
+            <p className="item-meta">눌러서 이름·필수 여부·한도를 바꾸거나 삭제할 수 있어요.</p>
+          </div>
+          <button className="text-action" onClick={() => setAdding(true)}>
+            <Plus size={12} />
+            추가
+          </button>
         </div>
         <div className="card-body category-choices">
-          {data?.categories.map((c) => (
-            <button key={c.id} className="category-choice" onClick={() => setCategory(c)}>
-              {c.name}
-              {c.archived ? ' · 보관됨' : ''}
-            </button>
+          {data?.categories
+            .filter((c) => !c.archived)
+            .map((c) => (
+              <button
+                key={c.id}
+                className="category-choice"
+                aria-label={`${c.name} 카테고리 편집`}
+                onClick={() => setCategory(c)}
+              >
+                {c.name}
+                <span className="muted"> · {c.kind === 'income' ? '수입' : '지출'}</span>
+                {c.essential && <span className="tag green tag-inline">필수</span>}
+                {c.favorite && <span className="favorite-mark">★</span>}
+              </button>
+            ))}
+          {deleted.map(({ category: c, count }) => (
+            <span
+              key={c.id}
+              className="category-choice deleted"
+              title="카테고리 추가에서 되살릴 수 있어요"
+            >
+              {c.name} (삭제됨) · {count}건
+            </span>
           ))}
           {!data?.categories.length && (
             <p className="muted">자주 사용하는 카테고리를 추가하면 더 빠르게 기록할 수 있어요.</p>
@@ -248,8 +297,13 @@ export function LedgerPage() {
       {account !== undefined && (
         <AccountForm value={account ?? undefined} onClose={() => setAccount(undefined)} />
       )}{' '}
-      {category !== undefined && (
-        <CategoryForm value={category ?? undefined} onClose={() => setCategory(undefined)} />
+      {adding && <CategoryForm onClose={() => setAdding(false)} />}
+      {category && (
+        <CategorySettings
+          category={category}
+          month={currentMonth}
+          onClose={() => setCategory(undefined)}
+        />
       )}{' '}
       {(edit || refund) && (
         <QuickExpenseDialog

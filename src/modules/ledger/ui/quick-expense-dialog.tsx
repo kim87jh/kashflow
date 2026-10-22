@@ -14,14 +14,17 @@ export const kindLabels: Record<TransactionKind, string> = {
   investment_in: '투자 계좌 입금',
   investment_out: '투자 계좌 출금',
 };
+export const methodKindLabels = { cash: '현금', check: '체크카드', credit: '신용카드' } as const;
 export function QuickExpenseDialog({
   value,
   refundOf,
+  initialKind = 'expense',
   onClose,
   onSaved,
 }: {
   value?: Transaction;
   refundOf?: Transaction;
+  initialKind?: TransactionKind;
   onClose: () => void;
   onSaved: (result: SavedEntry) => void;
 }) {
@@ -35,12 +38,16 @@ export function QuickExpenseDialog({
     (c) => c.id === recentExpense?.categoryId && c.kind === 'expense' && !c.archived,
   );
   const [kind, setKind] = useState<TransactionKind>(
-      refundOf ? 'refund' : (value?.kind ?? 'expense'),
+      refundOf ? 'refund' : (value?.kind ?? initialKind),
     ),
     [amount, setAmount] = useState(value?.amount ?? ''),
     [categoryId, setCategoryId] = useState(
-      value?.categoryId ?? refundOf?.categoryId ?? recentCategory?.id ?? '',
+      value?.categoryId ??
+        refundOf?.categoryId ??
+        (initialKind === 'expense' ? recentCategory?.id : undefined) ??
+        '',
     ),
+    [methodId, setMethodId] = useState(value?.paymentMethodId ?? refundOf?.paymentMethodId ?? ''),
     [accountId, setAccountId] = useState(
       value?.accountId ??
         data?.accounts.find(
@@ -55,8 +62,17 @@ export function QuickExpenseDialog({
     [reason, setReason] = useState(value?.refundReason ?? '');
   const categories =
     data?.categories
-      .filter((c) => !c.archived && c.kind === (kind === 'income' ? 'income' : 'expense'))
+      .filter(
+        (c) =>
+          (!c.archived || c.id === value?.categoryId) &&
+          c.kind === (kind === 'income' ? 'income' : 'expense'),
+      )
       .toSorted((a, b) => Number(b.favorite) - Number(a.favorite)) ?? [];
+  const methods = (data?.paymentMethods ?? []).filter(
+    (m) => !m.archived || m.id === value?.paymentMethodId,
+  );
+  const usesMethod = ['expense', 'refund'].includes(kind);
+  const method = usesMethod ? methods.find((m) => m.id === methodId) : undefined;
   const [unlink, setUnlink] = useState(false);
   useEffect(() => {
     if (!accountId) {
@@ -67,12 +83,30 @@ export function QuickExpenseDialog({
     }
   }, [accountId, data?.accounts, refundOf?.accountId, recent?.accountId]);
   useEffect(() => {
-    if (!value && !refundOf && kind === 'expense' && !categoryId && recentCategory)
+    if (
+      !value &&
+      !refundOf &&
+      kind === 'expense' &&
+      !categoryId &&
+      recentCategory &&
+      initialKind === 'expense'
+    )
       setCategoryId(recentCategory.id);
-  }, [value, refundOf, kind, categoryId, recentCategory]);
+  }, [value, refundOf, kind, categoryId, recentCategory, initialKind]);
   const needsCategory = ['income', 'expense', 'refund', 'debt_payment'].includes(kind);
   return (
-    <Modal title={value ? '거래 수정' : refundOf ? '환불 추가' : '지출 추가'} onClose={onClose}>
+    <Modal
+      title={
+        value
+          ? '거래 수정'
+          : refundOf
+            ? '환불 추가'
+            : initialKind === 'income'
+              ? '수입 추가'
+              : '지출 추가'
+      }
+      onClose={onClose}
+    >
       <form
         className="form-stack"
         onSubmit={async (e) => {
@@ -84,8 +118,9 @@ export function QuickExpenseDialog({
               kind,
               amount,
               occurredOn: date,
-              accountId,
+              accountId: method?.accountId ?? accountId,
               toAccountId: kind === 'transfer' ? toAccountId : null,
+              paymentMethodId: method?.id ?? null,
               categoryId: needsCategory ? categoryId : null,
               memo: memo || null,
               refundOfId: refundOf?.id ?? value?.refundOfId ?? null,
@@ -125,20 +160,47 @@ export function QuickExpenseDialog({
                   aria-pressed={categoryId === c.id}
                   onClick={() => setCategoryId(c.id)}
                 >
-                  {c.favorite ? '' : null}
                   {c.name}
+                  {c.archived ? ' (삭제됨)' : ''}
                 </button>
               ))}
             </div>
             {!categories.length && (
-              <p className="muted">지출 · 예산에서 카테고리를 먼저 추가해 주세요.</p>
+              <p className="muted">
+                {kind === 'income' ? '수입' : '지출 · 예산'}에서 카테고리를 먼저 추가해 주세요.
+              </p>
             )}
           </fieldset>
         )}
+        {usesMethod && methods.length > 0 && (
+          <label>
+            결제수단
+            <select value={methodId} onChange={(e) => setMethodId(e.target.value)}>
+              <option value="">계좌에서 바로 결제 · 이체</option>
+              {methods.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {methodKindLabels[m.kind]} · {m.name}
+                  {m.archived ? ' (보관됨)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {method?.kind === 'credit' && (
+          <p className="notice">
+            신용카드 지출은 오늘 예산에 잡히고, 통장에서는 카드 결제일({method.payDay}일)에 한꺼번에
+            빠져요.
+          </p>
+        )}
         <div className="form-grid">
           <label>
-            결제 계좌
-            <select required value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            {kind === 'income' ? '입금 계좌' : method ? '연결 계좌' : '결제 계좌'}
+            <select
+              required
+              disabled={!!method}
+              value={method?.accountId ?? accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+            >
               <option value="">계좌 선택</option>
               {data?.accounts
                 .filter((a) => !a.archived || a.id === value?.accountId)

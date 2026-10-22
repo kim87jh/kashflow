@@ -12,6 +12,8 @@ import {
   LogOut,
   ArrowUpRight,
   Heart,
+  HandCoins,
+  CreditCard,
 } from 'lucide-react';
 import { browserClient } from '@/lib/supabase/browser';
 import { LedgerProvider, useWorkspace } from '@/modules/ledger/ui/use-ledger';
@@ -19,12 +21,14 @@ import { QuickExpenseDialog } from '@/modules/ledger/ui/quick-expense-dialog';
 import type { SavedEntry, Transaction } from '@/modules/ledger/types';
 import { useMutation } from '@/lib/client-request';
 const links = [
-  { href: '/', label: '대시보드', icon: LayoutDashboard },
-  { href: '/transactions', label: '지출 · 예산', icon: ArrowLeftRight },
-  { href: '/subscriptions', label: '구독 · 일정', icon: CalendarDays },
-  { href: '/debts', label: '부채 관리', icon: Landmark },
-  { href: '/investments', label: '투자 자산', icon: ChartNoAxesCombined },
-  { href: '/wishlist', label: '위시리스트', icon: Heart },
+  { href: '/', label: '대시보드', short: '홈', icon: LayoutDashboard },
+  { href: '/income', label: '수입', short: '수입', icon: HandCoins },
+  { href: '/transactions', label: '지출 · 예산', short: '지출', icon: ArrowLeftRight },
+  { href: '/subscriptions', label: '구독 · 일정', short: '구독', icon: CalendarDays },
+  { href: '/debts', label: '부채 · 할부 관리', short: '부채·할부', icon: Landmark },
+  { href: '/accounts', label: '계좌 · 카드', short: '카드', icon: CreditCard },
+  { href: '/investments', label: '투자 자산', short: '투자', icon: ChartNoAxesCombined },
+  { href: '/wishlist', label: '위시리스트', short: '위시', icon: Heart },
 ];
 export function AppShell({ children, userId }: { children: ReactNode; userId: string }) {
   return (
@@ -100,14 +104,18 @@ function Shell({ children, userId }: { children: ReactNode; userId: string }) {
           </Link>
           <div className="nav-caption">MY WORKSPACE</div>
           <div className="nav-list">
-            {links.map(({ href, label, icon: Icon }) => (
+            {links.map(({ href, label, short, icon: Icon }) => (
               <Link
                 className={path === href ? 'nav-item active' : 'nav-item'}
                 key={href}
                 href={href}
+                aria-label={label}
               >
                 <Icon size={19} />
-                <span>{label}</span>
+                <span className="nav-label">{label}</span>
+                <span className="nav-short" aria-hidden="true">
+                  {short}
+                </span>
                 {path === href && <span className="active-dot" />}
               </Link>
             ))}

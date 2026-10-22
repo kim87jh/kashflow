@@ -1,4 +1,5 @@
 import { it, expect } from 'vitest';
+import type { OccurrenceRef } from '@/modules/ledger/types';
 import { buildForecast } from '@/modules/forecast/calculate';
 import { forecastCase, item } from '../support/forecast-fixtures';
 import { tx } from '../support/ledger-fixtures';
@@ -13,7 +14,7 @@ it('실제액·예상액·연체 유출·미수령 수입을 분리한다', () =
 it('다음 달 조기 납부는 실제 납부월에만 집계한다', () => {
   const input = forecastCase(),
     paid = item('2026-11-01', '40000');
-  input.actuals.push(tx({ amount: '40000', occurrence: paid.ref }));
+  input.actuals.push(tx({ amount: '40000', occurrence: paid.ref as OccurrenceRef }));
   expect(buildForecast(input)).toMatchObject({
     currentMonth: { actualExpenseKrw: '50000', expectedExpenseKrw: '80000' },
     nextMonth: { expectedExpenseKrw: '0' },

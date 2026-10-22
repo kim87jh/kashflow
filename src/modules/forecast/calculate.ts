@@ -2,8 +2,9 @@ import { Decimal, sumMoney } from '@/modules/ledger/money';
 import { calculateLedger } from '@/modules/ledger/calculate';
 import { anchoredDate } from '@/modules/schedules/expand';
 import type { OccurrenceRef } from '@/modules/ledger/types';
+import type { CardBillRef } from './types';
 import type { ForecastInput, ForecastSummary, ForecastItem } from './types';
-export function refKey(ref: OccurrenceRef) {
+export function refKey(ref: OccurrenceRef | CardBillRef) {
   return `${ref.source}:${ref.sourceId}:${ref.scheduledOn}`;
 }
 export function endOfMonth(month: string) {

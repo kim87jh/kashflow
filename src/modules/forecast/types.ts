@@ -1,8 +1,9 @@
 import type { OccurrenceRef, LocalDate, TransactionKind, Money } from '@/modules/ledger/types';
+export type CardBillRef = { source: 'card'; sourceId: string; scheduledOn: LocalDate };
 export type ForecastItem = {
-  ref: OccurrenceRef;
+  ref: OccurrenceRef | CardBillRef;
   dueOn: LocalDate;
-  kind: TransactionKind | 'subscription';
+  kind: TransactionKind | 'subscription' | 'card_bill';
   amount: Money;
   direction: 'in' | 'out' | 'neutral';
   categoryId: string | null;

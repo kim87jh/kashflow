@@ -9,7 +9,7 @@ import type {
   MutationMeta,
   LedgerSnapshot,
 } from '../types';
-import { accountSchema, categorySchema, transactionSchema } from '../schema';
+import { accountSchema, categorySchema, paymentMethodSchema, transactionSchema } from '../schema';
 import { calculateLedger } from '../calculate';
 import { todayInZone } from '../dates';
 export const accountRecord = accountSchema.extend({
@@ -20,6 +20,16 @@ export const categoryRecord = categorySchema.extend({
   id: z.uuid(),
   version: z.number().int().positive(),
 });
+export const paymentMethodRecord = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive(),
+  name: z.string(),
+  kind: z.enum(['cash', 'check', 'credit']),
+  accountId: z.uuid(),
+  closingDay: z.number().int().nullable(),
+  payDay: z.number().int().nullable(),
+  archived: z.boolean(),
+});
 export const transactionRecord = transactionSchema.and(
   z.object({ id: z.uuid(), version: z.number().int().positive() }),
 );
@@ -28,6 +38,7 @@ export const dataSchema = z
     accounts: z.array(accountRecord),
     categories: z.array(categoryRecord),
     transactions: z.array(transactionRecord),
+    paymentMethods: z.array(paymentMethodRecord).default([]),
   })
   .passthrough();
 export async function getRawData(ctx: SessionContext) {
@@ -44,6 +55,7 @@ export async function getLedger(ctx: SessionContext, month: string): Promise<Led
       data.transactions,
       todayInZone(new Date(), ctx.timezone),
       month,
+      data.paymentMethods,
     ),
   };
 }
@@ -62,8 +74,7 @@ export async function saveCashAccount(
   return accountRecord.parse(data);
 }
 export async function saveCategory(ctx: SessionContext, input: CategoryInput, meta: MutationMeta) {
-  const { data, error } = await ctx.supabase.rpc('save_entity', {
-    p_entity: 'categories',
+  const { data, error } = await ctx.supabase.rpc('save_category', {
     p_input: toJson(categorySchema.parse(input)),
     p_key: meta.key,
     p_expected_version: meta.expectedVersion,
@@ -92,4 +103,14 @@ export async function deleteTransaction(ctx: SessionContext, id: string, meta: M
     p_expected_version: meta.expectedVersion ?? 0,
   });
   checkDatabaseError(error);
+}
+export async function savePaymentMethod(ctx: SessionContext, input: unknown, meta: MutationMeta) {
+  const { data, error } = await ctx.supabase.rpc('save_entity', {
+    p_entity: 'payment_methods',
+    p_input: toJson(paymentMethodSchema.parse(input)),
+    p_key: meta.key,
+    p_expected_version: meta.expectedVersion,
+  });
+  checkDatabaseError(error);
+  return paymentMethodRecord.parse(data);
 }

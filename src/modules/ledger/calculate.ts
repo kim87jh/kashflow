@@ -1,15 +1,23 @@
-import type { CashAccount, Transaction, LedgerTotals } from './types';
+import type { CashAccount, Transaction, LedgerTotals, PaymentMethod } from './types';
 import { Decimal } from './money';
+import { cardBills, isDeferred } from '@/modules/cards/billing';
 export function accountBalances(
   accounts: CashAccount[],
   transactions: Transaction[],
   today: string,
+  methods: PaymentMethod[] = [],
 ): Record<string, string> {
   const balances: Record<string, string> = {};
+  // Credit card purchases leave the account on the card's pay day, not on the purchase date.
+  const bills = cardBills(methods, transactions);
   for (const account of accounts) {
     let balance = new Decimal(account.openedOn <= today ? account.openingBalance : '0');
+    for (const bill of bills)
+      if (bill.accountId === account.id && bill.billOn >= account.openedOn && bill.billOn <= today)
+        balance = balance.minus(bill.amount);
     for (const tx of transactions) {
       if (tx.occurredOn < account.openedOn || tx.occurredOn > today) continue;
+      if (isDeferred(tx, methods)) continue;
       if (tx.accountId === account.id)
         balance = balance.plus(
           new Decimal(tx.amount).mul(
@@ -28,8 +36,9 @@ export function calculateLedger(
   transactions: Transaction[],
   today: string,
   month: string,
+  methods: PaymentMethod[] = [],
 ): LedgerTotals {
-  const balances = accountBalances(accounts, transactions, today);
+  const balances = accountBalances(accounts, transactions, today, methods);
   let income = new Decimal(0),
     expense = new Decimal(0);
   const categorySpent: Record<string, string> = {};

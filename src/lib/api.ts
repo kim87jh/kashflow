@@ -17,6 +17,8 @@ export function checkDatabaseError(error: { message: string; code?: string } | n
       409,
     );
   if (m.includes('NOT_FOUND')) throw new DomainError('NOT_FOUND', '항목을 찾을 수 없습니다.', 404);
+  if (m.includes('INVALID_PAYMENT_METHOD'))
+    throw new DomainError('INVALID_PAYMENT_METHOD', '결제수단과 연결 계좌를 확인해 주세요.', 422);
   if (error.code === '42501' || error.code === '23503')
     throw new DomainError('FORBIDDEN', '연결할 수 없는 계좌 또는 항목입니다.', 403);
   if (m.includes('OVERPAYMENT'))
@@ -45,6 +47,24 @@ export function checkDatabaseError(error: { message: string; code?: string } | n
     );
   if (m.includes('FUTURE_DATE'))
     throw new DomainError('FUTURE_DATE', '미래 거래는 예정 거래로 등록해 주세요.', 422);
+  if (m.includes('RESTORE_DELETED_CATEGORY_FIRST'))
+    throw new DomainError(
+      'RESTORE_DELETED_CATEGORY_FIRST',
+      '삭제된 카테고리에 연결된 기록이 있어요. 먼저 새 이름을 붙여 되살려 주세요.',
+      422,
+    );
+  if (m.includes('CATEGORY_IN_USE'))
+    throw new DomainError(
+      'CATEGORY_IN_USE',
+      '이 카테고리를 쓰는 구독·일정이나 부채가 있어요. 그 항목의 카테고리를 먼저 바꿔 주세요.',
+      422,
+    );
+  if (m.includes('CATEGORY_KIND_LOCKED'))
+    throw new DomainError(
+      'CATEGORY_KIND_LOCKED',
+      '기록이 있는 카테고리는 수입/지출 구분을 바꿀 수 없어요.',
+      422,
+    );
   if (m.includes('CANCEL_REASON_REQUIRED'))
     throw new DomainError('CANCEL_REASON_REQUIRED', '취소 사유를 입력해 주세요.', 422);
   if (m.includes('REFUND_REASON'))

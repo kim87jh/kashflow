@@ -7,8 +7,8 @@ test('지출 한도 초과와 환불 후 해소를 표시한다', async ({ page 
     await loginAsLocalUser(page, users.a);
     await createLedgerSetup(page);
     await addExpense(page, '12000');
-    await page.getByRole('button', { name: '식비 한도 설정' }).click();
-    const dialog = page.getByRole('dialog', { name: '월 예산 설정' });
+    await page.getByRole('button', { name: '식비 카테고리 설정' }).click();
+    const dialog = page.getByRole('dialog', { name: '카테고리 설정' });
     await dialog.getByLabel('지출 한도').fill('10000');
     await dialog.getByRole('button', { name: '저장', exact: true }).click();
     await expect(dialog).not.toBeVisible();
