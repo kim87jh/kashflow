@@ -11,6 +11,7 @@ import {
   Plus,
   LogOut,
   ArrowUpRight,
+  Heart,
 } from 'lucide-react';
 import { browserClient } from '@/lib/supabase/browser';
 import { LedgerProvider, useWorkspace } from '@/modules/ledger/ui/use-ledger';
@@ -23,6 +24,7 @@ const links = [
   { href: '/subscriptions', label: '구독 · 일정', icon: CalendarDays },
   { href: '/debts', label: '부채 관리', icon: Landmark },
   { href: '/investments', label: '투자 자산', icon: ChartNoAxesCombined },
+  { href: '/wishlist', label: '위시리스트', icon: Heart },
 ];
 export function AppShell({ children, userId }: { children: ReactNode; userId: string }) {
   return (

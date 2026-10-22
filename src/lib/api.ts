@@ -45,6 +45,8 @@ export function checkDatabaseError(error: { message: string; code?: string } | n
     );
   if (m.includes('FUTURE_DATE'))
     throw new DomainError('FUTURE_DATE', '미래 거래는 예정 거래로 등록해 주세요.', 422);
+  if (m.includes('CANCEL_REASON_REQUIRED'))
+    throw new DomainError('CANCEL_REASON_REQUIRED', '취소 사유를 입력해 주세요.', 422);
   if (m.includes('REFUND_REASON'))
     throw new DomainError(
       'REFUND_REASON_REQUIRED',

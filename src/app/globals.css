@@ -931,7 +931,7 @@ tr:last-child td {
   }
   .nav-list {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0;
     height: 100%;
     align-items: center;
@@ -1393,4 +1393,246 @@ tr:last-child td {
 
 .modal-actions {
   flex-wrap: wrap;
+}
+
+/* Wishlist */
+.wish-thumb {
+  --thumb: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f1f5f2;
+  border: 1px solid var(--line);
+  color: #a3b0a8;
+}
+.wish-thumb.large {
+  --thumb: 88px;
+  border-radius: 13px;
+}
+.wish-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.wish-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #f1f5f2;
+  font-size: 10px;
+  font-weight: 600;
+  color: #829287;
+}
+.tabs button.active .wish-count {
+  background: var(--mint);
+  color: var(--green);
+}
+.wish-card {
+  overflow: hidden;
+}
+.wish-card .empty {
+  margin-top: 0;
+}
+.wish-card .empty-icon {
+  margin: 0 auto 16px;
+}
+.wish-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wish-summary strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+.wish-summary small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11px;
+}
+.wish-table td {
+  padding-block: 12px;
+}
+.wish-cell-thumb {
+  width: 80px;
+}
+.wish-name {
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  min-width: 140px;
+  max-width: 260px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wish-name:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+.wish-cell-check {
+  text-align: center;
+}
+.wish-cell-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.wish-note {
+  max-width: 220px;
+  color: #5b6d63;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wish-cell-action {
+  white-space: nowrap;
+}
+.wish-cancel {
+  color: var(--red);
+}
+.wish-link-field {
+  display: flex;
+  gap: 8px;
+}
+.wish-link-field .button {
+  flex: none;
+  font-size: 12px;
+}
+.wish-preview {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.wish-preview > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.wish-preview-status {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.wish-image-field {
+  font-size: 11px;
+}
+.wish-image-field input {
+  padding: 9px 11px;
+  font-size: 12px;
+}
+.wish-delete {
+  margin-right: auto;
+  color: var(--red);
+}
+.wish-delete-confirm {
+  display: grid;
+  gap: 10px;
+}
+.wish-delete-confirm .row {
+  justify-content: flex-end;
+}
+.wish-cancel-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .nav-item span {
+    white-space: nowrap;
+  }
+  .table-wrap table.wish-table {
+    min-width: 0;
+  }
+  .wish-table thead {
+    display: none;
+  }
+  .wish-table,
+  .wish-table tbody {
+    display: block;
+  }
+  .wish-table tr {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #f0f3f0;
+  }
+  .wish-table tr:last-child {
+    border-bottom: 0;
+  }
+  .wish-table td {
+    padding: 0;
+    border: 0;
+    font-size: 11px;
+  }
+  .wish-table td.wish-cell-thumb {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    width: auto;
+  }
+  .wish-table td.wish-cell-name {
+    grid-column: 2 / span 2;
+    margin-bottom: 6px;
+  }
+  .wish-name {
+    min-width: 0;
+    max-width: none;
+  }
+  .wish-table td[data-label] {
+    grid-column: 2 / span 2;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    text-align: left;
+    line-height: 1.9;
+  }
+  .wish-table td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    width: 52px;
+    color: #97a198;
+    font-weight: 500;
+    font-size: 10px;
+  }
+  .wish-table td.amount {
+    font-weight: 600;
+  }
+  .wish-note {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .wish-table td.wish-cell-action {
+    grid-column: 2 / span 2;
+    justify-self: end;
+    margin-top: 6px;
+  }
+  .wish-link-field {
+    flex-direction: column;
+  }
+  .wish-summary {
+    padding: 14px 16px;
+  }
 }
