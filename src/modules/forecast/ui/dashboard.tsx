@@ -39,7 +39,6 @@ export function Dashboard() {
   if (!data || !result)
     return (
       <div className="page">
-        <div className="eyebrow">OVERVIEW</div>
         <h1>나의 현금흐름</h1>
         {error ? (
           <div className="notice error section-gap" role="alert">
@@ -79,7 +78,6 @@ export function Dashboard() {
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">YOUR MONEY, IN PERSPECTIVE</div>
           <h1>
             오늘의 흐름, 내일의 여유<span className="heading-dot">.</span>
           </h1>
@@ -205,7 +203,7 @@ export function Dashboard() {
           </div>
           <h2>오늘, 나의 첫 기록을 남겨 보세요</h2>
           <p>실제 계좌 잔액을 등록하면 현금흐름을 정리할 수 있어요.</p>
-          <Link href="/transactions" className="button primary">
+          <Link href="/accounts" className="button primary">
             첫 계좌 등록하기
             <ArrowRight size={15} />
           </Link>
@@ -290,7 +288,7 @@ export function Dashboard() {
         <section className="card">
           <div className="card-head">
             <h2>예산, 여유 있게</h2>
-            <Link href="/transactions" className="text-action">
+            <Link href="/budgets" className="text-action">
               전체 보기 <ArrowUpRight size={12} />
             </Link>
           </div>

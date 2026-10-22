@@ -7,8 +7,8 @@ export async function createLedgerSetup(page: Page) {
   await account.getByLabel('시작 잔액').fill('100000');
   await account.getByRole('button', { name: '저장', exact: true }).click();
   await expect(account).not.toBeVisible();
-  await page.getByRole('button', { name: '카테고리 추가', exact: true }).click();
-  const category = page.getByRole('dialog', { name: '카테고리 추가' });
+  await page.getByRole('button', { name: '지출 카테고리 추가', exact: true }).click();
+  const category = page.getByRole('dialog', { name: '지출 카테고리 추가' });
   await category.getByLabel('카테고리 이름').fill('식비');
   await category.getByRole('button', { name: '저장', exact: true }).click();
   await expect(category).not.toBeVisible();

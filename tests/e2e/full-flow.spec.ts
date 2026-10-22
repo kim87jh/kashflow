@@ -29,14 +29,15 @@ test('개인 현금흐름 전체: 지출·구독·한도·상환 취소·동기�
       const settlement = page.getByRole('dialog', { name: '결제 확인' });
       await settlement.getByRole('button', { name: '결제 완료로 저장', exact: true }).click();
       await expect(settlement).not.toBeVisible();
-      await page.getByRole('link', { name: '지출 · 예산', exact: true }).click();
+      await page.getByRole('link', { name: '예산', exact: true }).click();
       await page.getByRole('button', { name: '식비 카테고리 설정' }).click();
       const cap = page.getByRole('dialog', { name: '카테고리 설정' });
+      await cap.getByRole('radio', { name: /이번 달부터 매월 반복/ }).check();
       await cap.getByLabel('지출 한도').fill('5000');
       await cap.getByRole('button', { name: '저장', exact: true }).click();
       await expect(cap).not.toBeVisible();
       await expect(page.getByTestId('budget-status')).toContainText('초과 6,000원');
-      await page.getByRole('link', { name: '부채 · 할부 관리', exact: true }).click();
+      await page.getByRole('link', { name: '부채 · 할부', exact: true }).click();
       await page.getByRole('button', { name: '부채 · 할부 추가', exact: true }).click();
       const debt = page.getByRole('dialog', { name: '부채 · 할부 추가' });
       await debt.getByLabel('부채 이름').fill('개인 상환');

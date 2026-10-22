@@ -15,24 +15,17 @@ export function pendingDeleted(
     .map((c) => ({ category: c, count: transactions.filter((t) => t.categoryId === c.id).length }))
     .filter((x) => x.count > 0);
 }
-export function CategoryForm({
-  initialKind = 'expense',
-  onClose,
-}: {
-  initialKind?: Category['kind'];
-  onClose: () => void;
-}) {
+export function CategoryForm({ kind, onClose }: { kind: Category['kind']; onClose: () => void }) {
   const { data, refresh } = useWorkspace(),
     { run, busy, error } = useMutation();
-  const [kind, setKind] = useState<Category['kind']>(initialKind),
-    [name, setName] = useState(''),
+  const [name, setName] = useState(''),
     [favorite, setFavorite] = useState(false),
     [essential, setEssential] = useState(false),
     [restoreId, setRestoreId] = useState('');
   const deleted = pendingDeleted(data?.categories ?? [], data?.transactions ?? [], kind);
   const restoring = deleted.find((d) => d.category.id === restoreId) ?? deleted[0];
   return (
-    <Modal title="카테고리 추가" onClose={onClose}>
+    <Modal title={`${kind === 'income' ? '수입' : '지출'} 카테고리 추가`} onClose={onClose}>
       <form
         className="form-stack"
         onSubmit={async (e) => {
@@ -46,19 +39,6 @@ export function CategoryForm({
           }
         }}
       >
-        <label>
-          구분
-          <select
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as Category['kind']);
-              setRestoreId('');
-            }}
-          >
-            <option value="expense">지출</option>
-            <option value="income">수입</option>
-          </select>
-        </label>
         {restoring ? (
           <>
             <div className="notice warning" role="status">

@@ -9,7 +9,7 @@ import { useWorkspace } from './use-ledger';
 import { percentOf, resolveBudgetRule } from '@/modules/budgets/calculate';
 import type { BudgetRule } from '@/modules/budgets/types';
 import { monthIncome, type MonthSource } from '@/modules/forecast/month';
-type Scope = 'default' | 'month';
+type Scope = 'default' | 'month' | 'unset';
 /** 카테고리 설정: name, essential/favorite flags, the monthly limit and deletion. */
 export function CategorySettings({
   category,
@@ -33,7 +33,9 @@ export function CategorySettings({
     [favorite, setFavorite] = useState(category.favorite),
     [mode, setMode] = useState<'amount' | 'percent'>(rule?.capPercent ? 'percent' : 'amount'),
     [value, setValue] = useState(rule?.capPercent ?? rule?.cap ?? ''),
-    [scope, setScope] = useState<Scope>(rule?.scope ?? 'default'),
+    [scope, setScope] = useState<Scope>(
+      !rule || (rule.cap === null && !rule.capPercent) ? 'unset' : rule.scope,
+    ),
     [confirmDelete, setConfirmDelete] = useState(false);
   const linked = data?.transactions.filter((t) => t.categoryId === category.id).length ?? 0;
   const override = rules.find(
@@ -55,33 +57,35 @@ export function CategorySettings({
     )
       return;
     if (category.kind === 'expense') {
+      const unset = scope === 'unset';
+      const ruleScope = unset ? 'default' : scope;
       const next = {
-        cap: mode === 'amount' && cleaned ? cleaned : null,
-        capPercent: mode === 'percent' && cleaned ? cleaned : null,
+        cap: !unset && mode === 'amount' && cleaned ? cleaned : null,
+        capPercent: !unset && mode === 'percent' && cleaned ? cleaned : null,
       };
-      const current = {
-        cap: rule?.cap ?? null,
-        capPercent: rule?.capPercent ?? null,
-      };
-      const budgetChanged =
-        next.cap !== current.cap ||
-        next.capPercent !== current.capPercent ||
-        (rule ? rule.scope !== scope : next.cap !== null || next.capPercent !== null);
+      const currentlyUnset = !rule || (rule.cap === null && !rule.capPercent);
+      const budgetChanged = unset
+        ? !currentlyUnset || !!override
+        : next.cap !== (rule?.cap ?? null) ||
+          next.capPercent !== (rule?.capPercent ?? null) ||
+          rule?.scope !== scope;
       if (budgetChanged) {
         const exact = rules.find(
-          (r) => r.categoryId === category.id && r.effectiveMonth === month && r.scope === scope,
+          (r) =>
+            r.categoryId === category.id && r.effectiveMonth === month && r.scope === ruleScope,
         );
         if (
+          !(unset && !rule) &&
           !(await run(
             '/api/budgets',
-            { categoryId: category.id, ...next, effectiveMonth: month, scope },
+            { categoryId: category.id, ...next, effectiveMonth: month, scope: ruleScope },
             exact?.version,
           ))
         )
           return;
-        // A month-only limit would hide the new repeating one this month, so it is removed.
+        // A month-only limit would hide the repeating (or removed) limit this month.
         if (
-          scope === 'default' &&
+          ruleScope === 'default' &&
           override &&
           !(await run(
             '/api/budgets',
@@ -177,9 +181,13 @@ export function CategorySettings({
                 <span className="limit-prefix">월 수입에</span>
                 <input
                   aria-label="지출 한도"
+                  disabled={scope === 'unset'}
+                  required={scope !== 'unset'}
                   inputMode="decimal"
-                  placeholder={mode === 'percent' ? '예: 15' : '예: 300000'}
-                  value={value}
+                  placeholder={
+                    scope === 'unset' ? '한도 없음' : mode === 'percent' ? '예: 15' : '예: 300000'
+                  }
+                  value={scope === 'unset' ? '' : value}
                   onChange={(e) => setValue(e.target.value)}
                   pattern={mode === 'percent' ? '[0-9]{1,3}([.][0-9]{1,2})?%?' : '[0-9,]*'}
                 />
@@ -188,6 +196,7 @@ export function CategorySettings({
                     <button
                       key={m}
                       type="button"
+                      disabled={scope === 'unset'}
                       role="radio"
                       aria-checked={mode === m}
                       className={mode === m ? 'active' : ''}
@@ -199,11 +208,13 @@ export function CategorySettings({
                 </div>
               </div>
               <p className="muted limit-help">
-                {mode === 'percent'
-                  ? preview
-                    ? `이번 달 수입 ${formatKrw(income!.totalKrw)}의 ${cleaned}% = ${formatKrw(preview)}`
-                    : `월 수입(받은 수입 + 받을 예정 수입) ${income ? formatKrw(income.totalKrw) : ''} 기준으로 자동 계산해요.`
-                  : '비워 두면 한도 없이 지출만 집계해요.'}
+                {scope === 'unset'
+                  ? '한도 없이 지출만 집계해요.'
+                  : mode === 'percent'
+                    ? preview
+                      ? `이번 달 수입 ${formatKrw(income!.totalKrw)}의 ${cleaned}% = ${formatKrw(preview)}`
+                      : `월 수입(받은 수입 + 받을 예정 수입) ${income ? formatKrw(income.totalKrw) : ''} 기준으로 자동 계산해요.`
+                    : '이번 달 지출 한도 금액을 입력해 주세요.'}
               </p>
             </fieldset>
             <fieldset className="limit-field">
@@ -230,6 +241,18 @@ export function CategorySettings({
                 <span>
                   <strong>이번 달만</strong>
                   <small>이번 달에만 적용돼요. 다음 달에는 다시 설정해야 해요.</small>
+                </span>
+              </label>
+              <label className="radio-label">
+                <input
+                  type="radio"
+                  name="scope"
+                  checked={scope === 'unset'}
+                  onChange={() => setScope('unset')}
+                />
+                <span>
+                  <strong>한도 미설정</strong>
+                  <small>이번 달부터 한도 없이 지출만 집계해요.</small>
                 </span>
               </label>
             </fieldset>

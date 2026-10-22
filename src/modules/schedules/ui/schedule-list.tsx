@@ -48,7 +48,6 @@ export function ScheduleList() {
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">MAKE ROOM FOR WHAT'S NEXT</div>
           <h1>구독 · 일정</h1>
           <p className="muted">반복되는 결제도, 잊지 않고 한눈에.</p>
         </div>
@@ -119,7 +118,8 @@ export function ScheduleList() {
       )}
       {!data?.accounts.length && (
         <div className="notice">
-          일정을 등록하려면 <Link href="/transactions">계좌와 카테고리</Link>를 먼저 추가해 주세요.
+          일정을 등록하려면 <Link href="/accounts">계좌</Link>와{' '}
+          <Link href="/transactions">카테고리</Link>를 먼저 추가해 주세요.
         </div>
       )}
       <div className="grid-equal section-gap">

@@ -10,11 +10,15 @@ import {
   ChartNoAxesCombined,
   Plus,
   LogOut,
-  ArrowUpRight,
   Heart,
   HandCoins,
   CreditCard,
+  PiggyBank,
+  BookOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
+import { Logo } from './logo';
 import { browserClient } from '@/lib/supabase/browser';
 import { LedgerProvider, useWorkspace } from '@/modules/ledger/ui/use-ledger';
 import { QuickExpenseDialog } from '@/modules/ledger/ui/quick-expense-dialog';
@@ -22,14 +26,16 @@ import type { SavedEntry, Transaction } from '@/modules/ledger/types';
 import { useMutation } from '@/lib/client-request';
 const links = [
   { href: '/', label: '대시보드', short: '홈', icon: LayoutDashboard },
-  { href: '/income', label: '수입', short: '수입', icon: HandCoins },
-  { href: '/transactions', label: '지출 · 예산', short: '지출', icon: ArrowLeftRight },
+  { href: '/transactions', label: '지출', short: '지출', icon: ArrowLeftRight },
+  { href: '/budgets', label: '예산', short: '예산', icon: PiggyBank },
   { href: '/subscriptions', label: '구독 · 일정', short: '구독', icon: CalendarDays },
-  { href: '/debts', label: '부채 · 할부 관리', short: '부채·할부', icon: Landmark },
+  { href: '/debts', label: '부채 · 할부', short: '부채·할부', icon: Landmark },
   { href: '/accounts', label: '계좌 · 카드', short: '카드', icon: CreditCard },
+  { href: '/income', label: '수입', short: '수입', icon: HandCoins },
   { href: '/investments', label: '투자 자산', short: '투자', icon: ChartNoAxesCombined },
   { href: '/wishlist', label: '위시리스트', short: '위시', icon: Heart },
 ];
+const COLLAPSE_KEY = 'kashflow-sidebar-collapsed';
 export function AppShell({ children, userId }: { children: ReactNode; userId: string }) {
   return (
     <LedgerProvider userId={userId}>
@@ -72,6 +78,24 @@ function Shell({ children, userId }: { children: ReactNode; userId: string }) {
     document.documentElement.style.visibility = 'hidden';
     window.location.replace('/login');
   }
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1');
+    } catch {
+      /* Storage may be unavailable; the sidebar simply starts open. */
+    }
+  }, []);
+  function toggleSidebar() {
+    setCollapsed((value) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, value ? '0' : '1');
+      } catch {
+        /* Preference is optional. */
+      }
+      return !value;
+    });
+  }
   useEffect(() => {
     const channel = new BroadcastChannel('kashflow-auth');
     channel.onmessage = leave;
@@ -93,16 +117,16 @@ function Shell({ children, userId }: { children: ReactNode; userId: string }) {
     };
   }, [clear]);
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className={collapsed ? 'app-shell collapsed' : 'app-shell'}>
+      <aside className="sidebar" aria-label="사이드바">
         <nav aria-label="주 메뉴">
-          <Link href="/" className="brand">
-            <span className="brand-mark">
-              k<ArrowUpRight size={15} />
-            </span>
-            Kashflow<span className="brand-dot">.</span>
-          </Link>
-          <div className="nav-caption">MY WORKSPACE</div>
+          <div className="personal-card" title="나의 워크스페이스">
+            <span className="avatar">나</span>
+            <div className="personal-text">
+              <strong>나의 워크스페이스</strong>
+              <small>PERSONAL ACCOUNT</small>
+            </div>
+          </div>
           <div className="nav-list">
             {links.map(({ href, label, short, icon: Icon }) => (
               <Link
@@ -122,25 +146,40 @@ function Shell({ children, userId }: { children: ReactNode; userId: string }) {
           </div>
         </nav>
         <div className="sidebar-bottom">
-          <div className="personal-card">
-            <span className="avatar">나</span>
-            <div>
-              <strong>나의 워크스페이스</strong>
-              <small>PERSONAL ACCOUNT</small>
-            </div>
-          </div>
-          <button className="logout" onClick={logout}>
+          <Link
+            href="/manual"
+            aria-label="매뉴얼"
+            className={path === '/manual' ? 'nav-item manual-link active' : 'nav-item manual-link'}
+          >
+            <BookOpen size={19} />
+            <span className="nav-label">매뉴얼</span>
+          </Link>
+          <button className="logout" onClick={logout} aria-label="로그아웃">
             <LogOut size={16} />
-            로그아웃
+            <span className="nav-label">로그아웃</span>
           </button>
         </div>
       </aside>
       <div className="main-shell">
         <header className="topbar">
-          <div className="topbar-greeting">
-            작은 기록, 더 큰 여유 <span>✦</span>
+          <div className="topbar-brand">
+            <button
+              type="button"
+              className="button icon sidebar-toggle"
+              aria-label={collapsed ? '사이드바 펼치기' : '사이드바 접기'}
+              aria-expanded={!collapsed}
+              onClick={toggleSidebar}
+            >
+              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            </button>
+            <Link href="/" aria-label="Kashflow 대시보드">
+              <Logo />
+            </Link>
           </div>
           <div className="topbar-actions">
+            <Link href="/manual" className="button icon mobile-logout" aria-label="매뉴얼">
+              <BookOpen size={17} />
+            </Link>
             <button className="button icon mobile-logout" aria-label="로그아웃" onClick={logout}>
               <LogOut size={17} />
             </button>

@@ -1,7 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Wallet, ArrowDownLeft, ArrowUpRight, Plus, SlidersHorizontal } from 'lucide-react';
+import {
+  Wallet,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Plus,
+  SlidersHorizontal,
+  FileSpreadsheet,
+} from 'lucide-react';
+import { ImportDialog } from '@/modules/imports/ui/import-dialog';
 import { useLedger, useWorkspace } from './use-ledger';
 import { formatKrw } from '../money';
 import { accountBalances } from '../calculate';
@@ -10,7 +18,6 @@ import { AccountForm } from './account-form';
 import { CategoryForm, pendingDeleted } from './category-form';
 import { CategorySettings } from './category-settings';
 import { QuickExpenseDialog, kindLabels, methodKindLabels } from './quick-expense-dialog';
-import { BudgetPanel } from '@/modules/budgets/ui/budget-panel';
 import { useMutation } from '@/lib/client-request';
 export function LedgerStats({ month }: { month: string }) {
   const { snapshot } = useLedger(month);
@@ -55,6 +62,7 @@ export function LedgerPage() {
     [account, setAccount] = useState<CashAccount | null | undefined>(),
     [category, setCategory] = useState<Category | null | undefined>(),
     [adding, setAdding] = useState(false),
+    [importing, setImporting] = useState(false),
     [edit, setEdit] = useState<Transaction | null>(null),
     [refund, setRefund] = useState<Transaction | null>(null),
     [remove, setRemove] = useState<Transaction | null>(null);
@@ -81,24 +89,24 @@ export function LedgerPage() {
     const c = data?.categories.find((x) => x.id === id);
     return c ? `${c.name}${c.archived ? ' (삭제됨)' : ''}` : null;
   };
-  const deleted = data
-    ? [
-        ...pendingDeleted(data.categories, data.transactions, 'expense'),
-        ...pendingDeleted(data.categories, data.transactions, 'income'),
-      ]
-    : [];
+  const deleted = data ? pendingDeleted(data.categories, data.transactions, 'expense') : [];
   return (
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">YOUR EVERYDAY MONEY</div>
-          <h1>지출 · 예산</h1>
+          <h1>지출</h1>
           <p className="muted">한 번의 기록으로, 나의 돈이 더 선명하게.</p>
         </div>
-        <button className="button secondary" disabled={!data} onClick={() => setAccount(null)}>
-          <Plus size={15} />
-          계좌 추가
-        </button>
+        <div className="row">
+          <button className="button secondary" disabled={!data} onClick={() => setAccount(null)}>
+            <Plus size={15} />
+            계좌 추가
+          </button>
+          <button className="button primary" disabled={!data} onClick={() => setImporting(true)}>
+            <FileSpreadsheet size={15} />
+            엑셀 업로드
+          </button>
+        </div>
       </div>
       {error && (
         <p role="alert" className="notice error">
@@ -106,7 +114,6 @@ export function LedgerPage() {
         </p>
       )}
       <LedgerStats month={currentMonth} />
-      <BudgetPanel month={currentMonth} />
       <div className="toolbar">
         <div className="toolbar-group">
           {data?.accounts
@@ -119,9 +126,6 @@ export function LedgerPage() {
               </button>
             ))}
         </div>
-        <button className="button secondary compact" onClick={() => setAdding(true)}>
-          카테고리 추가
-        </button>
       </div>
       <section className="card">
         <div className="card-head">
@@ -243,18 +247,19 @@ export function LedgerPage() {
       </section>
       <section className="card section-gap">
         <div className="card-head">
-          <div>
-            <h2>나의 카테고리</h2>
-            <p className="item-meta">눌러서 이름·필수 여부·한도를 바꾸거나 삭제할 수 있어요.</p>
-          </div>
-          <button className="text-action" onClick={() => setAdding(true)}>
+          <h2>지출 카테고리</h2>
+          <button
+            className="text-action"
+            aria-label="지출 카테고리 추가"
+            onClick={() => setAdding(true)}
+          >
             <Plus size={12} />
-            추가
+            카테고리 추가
           </button>
         </div>
         <div className="card-body category-choices">
           {data?.categories
-            .filter((c) => !c.archived)
+            .filter((c) => !c.archived && c.kind === 'expense')
             .map((c) => (
               <button
                 key={c.id}
@@ -263,7 +268,6 @@ export function LedgerPage() {
                 onClick={() => setCategory(c)}
               >
                 {c.name}
-                <span className="muted"> · {c.kind === 'income' ? '수입' : '지출'}</span>
                 {c.essential && <span className="tag green tag-inline">필수</span>}
                 {c.favorite && <span className="favorite-mark">★</span>}
               </button>
@@ -297,7 +301,8 @@ export function LedgerPage() {
       {account !== undefined && (
         <AccountForm value={account ?? undefined} onClose={() => setAccount(undefined)} />
       )}{' '}
-      {adding && <CategoryForm onClose={() => setAdding(false)} />}
+      {adding && <CategoryForm kind="expense" onClose={() => setAdding(false)} />}
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
       {category && (
         <CategorySettings
           category={category}

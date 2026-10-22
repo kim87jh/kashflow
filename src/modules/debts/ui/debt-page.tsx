@@ -30,8 +30,7 @@ export function DebtPage() {
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">A LITTLE CLOSER TO FREEDOM</div>
-          <h1>부채 · 할부 관리</h1>
+          <h1>부채 · 할부</h1>
           <p className="muted">얼마나 갚았는지, 언제 가벼워지는지.</p>
         </div>
         <button disabled={!data} className="button primary" onClick={() => setEditing(null)}>

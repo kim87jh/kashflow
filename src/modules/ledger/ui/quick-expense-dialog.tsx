@@ -167,7 +167,7 @@ export function QuickExpenseDialog({
             </div>
             {!categories.length && (
               <p className="muted">
-                {kind === 'income' ? '수입' : '지출 · 예산'}에서 카테고리를 먼저 추가해 주세요.
+                {kind === 'income' ? '수입' : '지출'} 메뉴에서 카테고리를 먼저 추가해 주세요.
               </p>
             )}
           </fieldset>
@@ -218,8 +218,8 @@ export function QuickExpenseDialog({
           </label>
         </div>
         {!data?.accounts.length && (
-          <Link className="notice" href="/transactions" onClick={onClose}>
-            지출 · 예산에서 첫 계좌를 등록해 주세요.
+          <Link className="notice" href="/accounts" onClick={onClose}>
+            계좌 · 카드에서 첫 계좌를 등록해 주세요.
           </Link>
         )}
         <details className="inline-details" open={kind !== 'expense' || undefined}>

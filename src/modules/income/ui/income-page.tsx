@@ -121,7 +121,6 @@ export function IncomePage() {
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">MONEY COMING IN</div>
           <h1>수입</h1>
           <p className="muted">무엇이, 어느 통장으로 들어오는지 한눈에.</p>
         </div>
@@ -310,9 +309,13 @@ export function IncomePage() {
       <section className="card section-gap">
         <div className="card-head">
           <h2>수입 카테고리</h2>
-          <button className="text-action" onClick={() => setAddingCategory(true)}>
+          <button
+            className="text-action"
+            aria-label="수입 카테고리 추가"
+            onClick={() => setAddingCategory(true)}
+          >
             <Plus size={12} />
-            추가
+            카테고리 추가
           </button>
         </div>
         <div className="card-body category-choices">
@@ -348,9 +351,7 @@ export function IncomePage() {
           }}
         />
       )}
-      {addingCategory && (
-        <CategoryForm initialKind="income" onClose={() => setAddingCategory(false)} />
-      )}
+      {addingCategory && <CategoryForm kind="income" onClose={() => setAddingCategory(false)} />}
       {category && (
         <CategorySettings category={category} month={selected} onClose={() => setCategory(null)} />
       )}

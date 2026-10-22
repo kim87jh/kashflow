@@ -64,7 +64,6 @@ export function WishlistPage({ userId }: { userId: string }) {
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">THINGS WORTH WAITING FOR</div>
           <h1>위시리스트</h1>
           <p className="muted">사고 싶은 것, 산 것, 마음을 바꾼 것까지 한곳에.</p>
         </div>

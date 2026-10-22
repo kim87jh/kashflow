@@ -58,7 +58,7 @@ test('회차 날짜 변경·연결 해제·기존 거래 연결은 원래 회차
     await expect(pay).not.toBeVisible();
     const actual = await users.a.client.from('transactions').select('id,occurrence').single();
     expect(actual.data?.occurrence.scheduledOn).toBe(tomorrow);
-    await page.getByRole('link', { name: '지출 · 예산', exact: true }).click();
+    await page.getByRole('link', { name: '지출', exact: true }).click();
     await page.getByRole('button', { name: '수정', exact: true }).click();
     const edit = page.getByRole('dialog', { name: '거래 수정' });
     await edit.getByRole('checkbox', { name: /예정 회차 연결 해제/ }).check();

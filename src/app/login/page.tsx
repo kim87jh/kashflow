@@ -1,3 +1,4 @@
+import { Logo } from '@/components/logo';
 import { LoginForm } from './login-form';
 export default async function LoginPage({
   searchParams,
@@ -8,15 +9,10 @@ export default async function LoginPage({
   return (
     <main className="login-page">
       <div className="login-story">
-        <a className="brand" href="/">
-          {' '}
-          <span className="brand-mark">
-            k<span>↗</span>
-          </span>{' '}
-          Kashflow<span className="brand-dot">.</span>
+        <a className="brand" href="/" aria-label="Kashflow">
+          <Logo size={36} />
         </a>
         <div>
-          <div className="eyebrow">YOUR MONEY, IN PERSPECTIVE</div>
           <h1>
             오늘의 기록이
             <br />
@@ -31,7 +27,6 @@ export default async function LoginPage({
       </div>
       <section className="login-panel">
         <div className="login-card">
-          <span className="eyebrow">WELCOME BACK</span>
           <h2>다시 만나 반가워요</h2>
           <p className="muted">개인 계정으로 나의 현금흐름을 이어가세요.</p>
           <LoginForm error={error} />

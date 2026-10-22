@@ -31,7 +31,6 @@ export function InvestmentPage() {
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">A CLEARER VIEW OF YOUR ASSETS</div>
           <h1>투자 자산</h1>
           <p className="muted">나의 보유 내역과 자산의 움직임을 차분하게.</p>
         </div>

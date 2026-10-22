@@ -5,10 +5,12 @@ export function Modal({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const titleId = useId(),
     ref = useRef<HTMLDivElement>(null),
@@ -52,7 +54,13 @@ export function Modal({
   }, []);
   return (
     <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
+      <div
+        className={wide ? 'modal wide' : 'modal'}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={ref}
+      >
         <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" aria-label="닫기" className="button icon" onClick={onClose}>

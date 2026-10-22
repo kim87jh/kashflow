@@ -33,7 +33,6 @@ export function AccountsPage() {
     <div className="page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">WHERE THE MONEY MOVES</div>
           <h1>계좌 · 카드</h1>
           <p className="muted">통장과, 그 통장에서 돈이 나가는 카드·현금을 함께 정리해요.</p>
         </div>
