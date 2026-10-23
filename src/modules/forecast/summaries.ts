@@ -1,6 +1,6 @@
 import { Decimal, sumMoney } from '@/modules/ledger/money';
 import { currentPlan, monthlyEquivalent } from '@/modules/schedules/expand';
-import { projectDebt } from '@/modules/debts/project';
+import { projectStoredDebt } from '@/modules/debts/history';
 import type { StoredSchedule } from '@/modules/schedules/types';
 import type { StoredDebt } from '@/modules/debts/types';
 export type CategoryShare = { categoryId: string | null; count: number; monthlyKrw: string };
@@ -46,17 +46,20 @@ export function subscriptionSummary(schedules: StoredSchedule[], today: string) 
 /** Debts and installments that are not paid off yet. */
 export function debtSummary(debts: StoredDebt[], today: string) {
   const rows = debts.flatMap((d) => {
-    const p = projectDebt(d, d.terms, d.payments, today);
+    const p = projectStoredDebt(d, today);
     if (p.status === 'paid') return [];
     const terms = d.terms
       .toSorted((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
       .filter((t) => t.effectiveFrom <= today);
     const current = terms.at(-1) ?? d.terms[0];
+    const basis = d.originalPrincipal ?? d.principal;
     return [
       {
         categoryId: d.categoryId,
         outstandingKrw: p.outstanding,
         monthlyKrw: current?.monthlyPayment ?? '0',
+        // 갚은 원금 = 원금(최초 대출액이 있으면 그 금액) − 남은 원금
+        paidKrw: Decimal.max(0, new Decimal(basis).minus(p.outstanding)).toFixed(0),
       },
     ];
   });
@@ -65,11 +68,13 @@ export function debtSummary(debts: StoredDebt[], today: string) {
     count: rows.length,
     outstandingKrw: sumMoney(rows.map((r) => r.outstandingKrw)),
     monthlyKrw: sumMoney(rows.map((r) => r.monthlyKrw)),
-    byCategory: groups.map((g) => ({
-      ...g,
-      outstandingKrw: sumMoney(
-        rows.filter((r) => r.categoryId === g.categoryId).map((r) => r.outstandingKrw),
-      ),
-    })),
+    byCategory: groups.map((g) => {
+      const mine = rows.filter((r) => r.categoryId === g.categoryId);
+      return {
+        ...g,
+        outstandingKrw: sumMoney(mine.map((r) => r.outstandingKrw)),
+        paidKrw: sumMoney(mine.map((r) => r.paidKrw)),
+      };
+    }),
   };
 }

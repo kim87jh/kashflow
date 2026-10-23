@@ -10,6 +10,13 @@ export const debtSchema = z.object({
   categoryId: idSchema,
   paymentMethodId: idSchema.nullable().default(null),
   firstDueOn: dateSchema.nullable().default(null),
+  installments: z
+    .record(
+      dateSchema,
+      z.object({ amount: moneySchema.optional(), paid: z.boolean().optional() }).strict(),
+    )
+    .refine((v) => Object.keys(v).length <= 1200, '회차가 너무 많아요.')
+    .default({}),
 });
 export const termsSchema = z.object({
   effectiveFrom: dateSchema,
@@ -39,12 +46,4 @@ export const paymentRecord = paymentSchema.extend({
 export const storedDebt = debtRecord.extend({
   terms: z.array(termsSchema),
   payments: z.array(paymentRecord),
-});
-/** A past installment confirmed (or un-confirmed) while adding or editing a debt. */
-export const historyRowSchema = z.object({
-  scheduledOn: dateSchema,
-  paid: z.boolean(),
-  principal: moneySchema,
-  interest: moneySchema,
-  fee: moneySchema,
 });

@@ -347,7 +347,7 @@ export function Dashboard() {
             <p className="item-meta">이번 달 · 다음 달의 미결제 내역</p>
           </div>
           <Link href="/subscriptions" className="text-action">
-            일정 관리 <ArrowUpRight size={12} />
+            정기 납부 관리 <ArrowUpRight size={12} />
           </Link>
         </div>
         {forecast.overdueOutKrw !== '0' && (
@@ -382,7 +382,15 @@ export function Dashboard() {
                     <td>
                       <Link
                         className="item-name"
-                        href={isDebt ? '/debts' : isCard ? '/accounts' : '/subscriptions'}
+                        href={
+                          isDebt
+                            ? '/debts'
+                            : isCard
+                              ? '/accounts'
+                              : item.kind === 'income'
+                                ? '/income'
+                                : '/subscriptions'
+                        }
                       >
                         {name ?? '예정 거래'}
                       </Link>
@@ -425,7 +433,7 @@ export function Dashboard() {
               <h2>다가오는 일정이 없어요</h2>
               <p>구독과 정기 지출을 등록하면 다음 달까지 미리 볼 수 있어요.</p>
               <Link className="button secondary" href="/subscriptions">
-                일정 등록하기
+                정기 납부 등록하기
               </Link>
             </div>
           )}

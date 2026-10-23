@@ -1,7 +1,8 @@
 // Installments that already fell due, with what was actually paid for each.
 import { Decimal } from '@/modules/ledger/money';
 import { anchoredDate } from '@/modules/schedules/expand';
-import type { Debt, DebtPayment, DebtTerms } from './types';
+import { projectDebt } from './project';
+import type { Debt, DebtPayment, DebtTerms, InstallmentOverride, StoredDebt } from './types';
 
 type DebtBasis = Pick<Debt, 'principal' | 'basisOn'> & { firstDueOn?: string | null };
 function lastDayOf(month: string) {
@@ -44,7 +45,7 @@ export type HistoryRow = {
   /** True when the row differs from what is recorded. */
   changed: boolean;
 };
-export type HistoryOverride = { amount?: string; paid?: boolean };
+export type HistoryOverride = InstallmentOverride;
 /**
  * Past installments from the basis date through `until`. Interest each month is
  * balance × annual rate ÷ 12, rounded to the won; a payment covers interest first, then principal.
@@ -150,4 +151,35 @@ export function installmentPayment(principal: string, ratePct: string, months: n
     .div(new Decimal(1).minus(r.plus(1).pow(-months)))
     .ceil()
     .toFixed(0);
+}
+
+/**
+ * Repayments are not recorded as separate transactions (the real money shows up in 지출 as a
+ * card bill or bank transfer). Every installment due through today counts as paid at its
+ * calculated amount, except the ones marked otherwise.
+ */
+export function debtPayments(
+  debt: DebtBasis & { id: string; terms: DebtTerms[]; installments?: Debt['installments'] },
+  today: string,
+): DebtPayment[] {
+  return installmentHistory(debt, debt.terms, [], today, debt.installments ?? {}, true)
+    .filter((r) => r.paid && r.amount !== '0')
+    .map((r) => ({
+      id: `${debt.id}:${r.scheduledOn}`,
+      transactionId: '',
+      paidOn: r.scheduledOn,
+      principal: r.principal,
+      interest: r.interest,
+      fee: '0',
+      kind: 'regular' as const,
+      scheduledOn: r.scheduledOn,
+    }));
+}
+/** Repayment projection of a saved debt, using the installments taken as paid. */
+export function projectStoredDebt(debt: StoredDebt, today: string) {
+  return projectDebt(debt, debt.terms, debtPayments(debt, today), today);
+}
+/** Installments due through today, as shown in 실제 상환 내역. */
+export function pastInstallments(debt: StoredDebt, today: string) {
+  return installmentHistory(debt, debt.terms, [], today, debt.installments ?? {}, true);
 }

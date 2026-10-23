@@ -4,7 +4,7 @@ import { withLocalUsers } from '../support/local-users';
 import { loginAsLocalUser } from '../support/browser';
 import { mobileSetup } from '../support/mobile-setup';
 import { addExpense } from '../support/browser-ledger';
-test('개인 현금흐름 전체: 지출·구독·한도·상환 취소·동기화·투자 연결 상태·로그아웃', async ({
+test('개인 현금흐름 전체: 지출·정기 납부·한도·부채·동기화·투자 연결 상태·로그아웃', async ({
   page,
   browser,
 }) =>
@@ -18,11 +18,11 @@ test('개인 현금흐름 전체: 지출·구독·한도·상환 취소·동기�
       await loginAsLocalUser(other, a);
       await addExpense(page, '10000');
       await expect(other.getByTestId('cash-balance')).toHaveText('990,000원');
-      await page.getByRole('link', { name: '구독 · 일정', exact: true }).click();
-      await page.getByRole('button', { name: '일정 추가', exact: true }).click();
-      const subscription = page.getByRole('dialog', { name: '일정 추가' });
-      await subscription.getByLabel('일정 이름').fill('개인 구독');
-      await subscription.getByLabel('청구 금액').fill('1000');
+      await page.getByRole('link', { name: '정기 납부', exact: true }).click();
+      await page.getByRole('button', { name: '정기 납부 추가', exact: true }).click();
+      const subscription = page.getByRole('dialog', { name: '정기 납부 추가' });
+      await subscription.getByLabel('정기 납부 이름').fill('개인 구독');
+      await subscription.getByLabel('청구 금액', { exact: true }).fill('1000');
       await subscription.getByRole('button', { name: '저장', exact: true }).click();
       await expect(subscription).not.toBeVisible();
       await page.getByRole('button', { name: '결제 확인', exact: true }).first().click();
@@ -46,17 +46,7 @@ test('개인 현금흐름 전체: 지출·구독·한도·상환 취소·동기�
       await debt.getByLabel('월 납입액').fill('5000');
       await debt.getByRole('button', { name: '저장', exact: true }).click();
       await expect(debt).not.toBeVisible();
-      await page.getByRole('button', { name: '상환 기록', exact: true }).click();
-      const pay = page.getByRole('dialog', { name: '상환 기록' });
-      await pay.getByLabel('상환 종류').selectOption('extra');
-      await pay.getByLabel('상환 원금').fill('5000');
-      await pay.getByRole('button', { name: '상환 저장', exact: true }).click();
-      await expect(pay).not.toBeVisible();
-      await expect(other.getByTestId('cash-balance')).toHaveText('984,000원');
-      await page.getByRole('button', { name: '상환 취소', exact: true }).click();
-      const cancel = page.getByRole('dialog', { name: '상환 취소' });
-      await cancel.getByRole('button', { name: '상환 취소 확정', exact: true }).click();
-      await expect(cancel).not.toBeVisible();
+      // 상환은 따로 기록하지 않으므로 현금 잔액은 그대로다.
       await expect(other.getByTestId('cash-balance')).toHaveText('989,000원');
       const acc = await a.client.rpc('save_investment_account', {
         p_input: { name: '연결 확인 계좌', kind: 'brokerage', archived: false },

@@ -12,8 +12,14 @@ export type Debt = {
   paymentMethodId?: string | null;
   /** First installment date when it is not the first pay day after `basisOn` (card statements). */
   firstDueOn?: LocalDate | null;
+  /**
+   * Past installments are taken as paid at the calculated amount. Only differences are stored,
+   * keyed by due date: a different amount, or `paid: false` for one that was not paid.
+   */
+  installments?: Record<LocalDate, InstallmentOverride> | null;
   version: number;
 };
+export type InstallmentOverride = { amount?: Money; paid?: boolean };
 export type DebtTerms = {
   effectiveFrom: LocalDate;
   annualRatePct: string;

@@ -17,7 +17,11 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
   const { data, refresh } = useWorkspace(),
     { run, busy, error } = useMutation(),
     today = data?.today ?? '',
-    latest = value?.terms.at(-1);
+    latest =
+      value?.terms
+        .toSorted((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+        .filter((t) => t.effectiveFrom <= today)
+        .at(-1) ?? value?.terms.at(-1);
   const credit = (data?.paymentMethods ?? []).filter(
     (m) => m.kind === 'credit' && (!m.archived || m.id === value?.paymentMethodId),
   );
@@ -40,14 +44,22 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
         data?.categories.find((c) => c.kind === 'expense' && !c.archived)?.id ??
         '',
     ),
-    [overrides, setOverrides] = useState<Record<string, HistoryOverride>>({}),
+    [overrides, setOverrides] = useState<Record<string, HistoryOverride>>(
+      () => value?.installments ?? {},
+    ),
     [editingRow, setEditingRow] = useState<string | null>(null);
-  const locked = !!value?.payments.length;
   const method = credit.find((m) => m.id === methodId);
+  // A card installment is paid on the card's pay day: it is set from the card, not typed.
   const payDay = method?.payDay ?? day;
-  // A card installment is first billed on the card's pay day after the purchase's statement.
+  // ... and first billed on the card's pay day after the purchase's statement closes.
   const firstDueOn = method ? firstDue || (basis ? cashDate(basis, method) : '') : null;
-  // Past installments use the recorded terms; a new debt uses what is being entered.
+  // Editing: rate, payment or pay day changes take effect from a chosen date.
+  const termsChanged =
+    !!latest &&
+    (rate !== latest.annualRatePct ||
+      monthly !== latest.monthlyPayment ||
+      payDay !== latest.payDay);
+  // Past installments use the saved terms; a new debt uses what is being entered.
   const terms: DebtTerms[] = useMemo(
     () =>
       value?.terms.length
@@ -68,18 +80,17 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
     firstDueOn,
   };
   const ready = !!basis && !!today && draft.principal !== '0' && terms[0].monthlyPayment !== '0';
-  const rows = ready
-    ? installmentHistory(draft, terms, value?.payments ?? [], today, overrides, !value)
-    : [];
+  // Past installments count as paid unless marked otherwise.
+  const rows = ready ? installmentHistory(draft, terms, [], today, overrides, true) : [];
   const draftPayments: DebtPayment[] = rows
     .filter((r) => r.paid)
     .map((r) => ({
       id: r.scheduledOn,
-      transactionId: r.scheduledOn,
+      transactionId: '',
       paidOn: r.scheduledOn,
       principal: r.principal,
       interest: r.interest,
-      fee: r.fee,
+      fee: '0',
       kind: 'regular',
       scheduledOn: r.scheduledOn,
     }));
@@ -95,7 +106,7 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
           ...draft,
         },
         terms,
-        [...draftPayments, ...(value?.payments.filter((p) => p.kind === 'extra') ?? [])],
+        draftPayments,
         today,
       )
     : null;
@@ -105,6 +116,15 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
       : null;
   const progress = ready ? installmentProgress(draft, terms, today, total) : null;
   const badRow = rows.find((r) => r.paid && r.amount === '0');
+  // Only differences from the calculation are saved.
+  const installments = Object.fromEntries(
+    rows.flatMap((r) => {
+      const o: HistoryOverride = {};
+      if (!r.paid) o.paid = false;
+      if (r.paid && r.amount !== r.expected) o.amount = r.amount;
+      return Object.keys(o).length ? [[r.scheduledOn, o]] : [];
+    }),
+  );
   return (
     <Modal title={value ? '부채 · 할부 수정' : '부채 · 할부 추가'} onClose={onClose} wide>
       <form
@@ -126,22 +146,14 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
                   categoryId: category,
                   paymentMethodId: method?.id ?? null,
                   firstDueOn: firstDueOn && firstDueOn > basis ? firstDueOn : null,
+                  installments,
                 },
                 terms: {
-                  effectiveFrom: value ? effective : basis,
+                  effectiveFrom: value ? (termsChanged ? effective : today) : basis,
                   annualRatePct: rate,
                   monthlyPayment: monthly,
                   payDay,
                 },
-                history: rows
-                  .filter((r) => r.changed || r.payment)
-                  .map((r) => ({
-                    scheduledOn: r.scheduledOn,
-                    paid: r.paid,
-                    principal: r.principal,
-                    interest: r.interest,
-                    fee: r.fee,
-                  })),
               },
               value?.version,
             )
@@ -151,6 +163,7 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
           }
         }}
       >
+        <h3 className="form-section">기본 정보</h3>
         <label>
           부채 이름
           <input
@@ -175,122 +188,9 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
         </label>
         {method && (
           <p className="notice">
-            {method.name} 할부는 매달 카드 대금({method.payDay}일)에 함께 청구돼{' '}
-            {data?.accounts.find((a) => a.id === method.accountId)?.name}에서 빠져요. 같은 구매를
-            지출로 한 번 더 기록하지 않아도 돼요.
+            {method.name} 할부금은 매달 카드 대금({method.payDay}일)에 함께 청구돼{' '}
+            {data?.accounts.find((a) => a.id === method.accountId)?.name}에서 빠져요.
           </p>
-        )}
-        <div className="form-grid">
-          <label>
-            {method ? '할부 원금' : '등록 원금'}
-            <input
-              required
-              readOnly={locked}
-              inputMode="numeric"
-              pattern="[0-9]+"
-              value={principal}
-              onChange={(e) => setPrincipal(e.target.value)}
-            />
-          </label>
-          <label>
-            {method ? '구매일 (원금 기준일)' : '원금 기준일'}
-            <input
-              required
-              readOnly={locked}
-              type="date"
-              max={today}
-              value={basis}
-              onChange={(e) => setBasis(e.target.value)}
-            />
-          </label>
-        </div>
-        <p className="muted">기준일의 상환 전 원금입니다. 실제 상환액만 이 잔액에서 차감합니다.</p>
-        <div className="form-grid">
-          <label>
-            연 이율 (%)
-            <input
-              required
-              inputMode="decimal"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
-            />
-          </label>
-          <label>
-            월 납입액
-            <input
-              required
-              inputMode="numeric"
-              pattern="[0-9]+"
-              value={monthly}
-              onChange={(e) => setMonthly(e.target.value)}
-            />
-          </label>
-        </div>
-        {!locked && (
-          <div className="form-grid">
-            <label>
-              {method ? '할부 개월 수' : '상환 개월 수'} (선택)
-              <input
-                inputMode="numeric"
-                pattern="[0-9]{1,3}"
-                value={months}
-                placeholder="예: 12"
-                onChange={(e) => {
-                  setMonths(e.target.value);
-                  const next = installmentPayment(principal, rate, Number(e.target.value));
-                  if (next) setMonthly(next);
-                }}
-              />
-            </label>
-            <p className="item-meta align-end">
-              입력하면 월 납입액을 계산해요. 무이자 = 원금 ÷ 개월 수, 유이자 = 원리금균등 상환.
-            </p>
-          </div>
-        )}
-        <div className="form-grid">
-          <label>
-            매월 상환일
-            <select
-              disabled={!!method}
-              value={payDay}
-              onChange={(e) => setDay(Number(e.target.value))}
-            >
-              {Array.from({ length: 31 }, (_, i) => (
-                <option value={i + 1} key={i}>
-                  {i + 1}일
-                </option>
-              ))}
-            </select>
-          </label>
-          {method && (
-            <label>
-              첫 청구일
-              <input
-                type="date"
-                min={basis}
-                value={firstDueOn ?? ''}
-                onChange={(e) => setFirstDue(e.target.value)}
-              />
-            </label>
-          )}
-        </div>
-        {progress && (
-          <div className="notice installment-progress" data-testid="debt-progress">
-            {progress.passed > 0 ? (
-              <>
-                현재 <strong>{progress.passed}회차</strong>까지 상환일이 지났어요
-                {progress.nextOn && (
-                  <>
-                    {' '}
-                    · 다음 {progress.nextNo}회차 {progress.nextOn}
-                  </>
-                )}
-              </>
-            ) : (
-              <>아직 지난 상환일이 없어요 · 1회차 {progress.nextOn ?? '—'}</>
-            )}
-            {progress.total !== null && <> · 총 {progress.total}회차 예상</>}
-          </div>
         )}
         <div className="form-grid">
           {!method && (
@@ -322,6 +222,30 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
             </select>
           </label>
         </div>
+
+        <h3 className="form-section">원금</h3>
+        <div className="form-grid">
+          <label>
+            {method ? '할부 원금' : '등록 원금'}
+            <input
+              required
+              inputMode="numeric"
+              pattern="[0-9]+"
+              value={principal}
+              onChange={(e) => setPrincipal(e.target.value)}
+            />
+          </label>
+          <label>
+            {method ? '구매일 (원금 기준일)' : '원금 기준일'}
+            <input
+              required
+              type="date"
+              max={today}
+              value={basis}
+              onChange={(e) => setBasis(e.target.value)}
+            />
+          </label>
+        </div>
         <label>
           최초 대출액 (선택)
           <input
@@ -331,6 +255,132 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
             onChange={(e) => setOriginal(e.target.value)}
           />
         </label>
+        <p className="item-meta">
+          등록 원금은 기준일의 상환 전 원금이에요. 최초 대출액은 진행률 계산에만 쓰여요.
+        </p>
+
+        <h3 className="form-section">상환 조건</h3>
+        <div className="form-grid">
+          <label>
+            연 이율 (%)
+            <input
+              required
+              inputMode="decimal"
+              value={rate}
+              onChange={(e) => setRate(e.target.value)}
+            />
+          </label>
+          <label>
+            월 납입액
+            <input
+              required
+              inputMode="numeric"
+              pattern="[0-9]+"
+              value={monthly}
+              onChange={(e) => setMonthly(e.target.value)}
+            />
+          </label>
+        </div>
+        {!value && (
+          <div className="form-grid">
+            <label>
+              {method ? '할부 개월 수' : '상환 개월 수'} (선택)
+              <input
+                inputMode="numeric"
+                pattern="[0-9]{1,3}"
+                value={months}
+                placeholder="예: 12"
+                onChange={(e) => {
+                  setMonths(e.target.value);
+                  const next = installmentPayment(principal, rate, Number(e.target.value));
+                  if (next) setMonthly(next);
+                }}
+              />
+            </label>
+            <p className="item-meta align-end">
+              입력하면 월 납입액을 계산해요. 무이자 = 원금 ÷ 개월 수, 유이자 = 원리금균등 상환.
+            </p>
+          </div>
+        )}
+        <div className="form-grid">
+          {method ? (
+            <label>
+              매월 상환일
+              <input
+                readOnly
+                aria-readonly
+                className="locked-input"
+                value={`${method.payDay}일 · 카드 결제일`}
+              />
+            </label>
+          ) : (
+            <label>
+              매월 상환일
+              <select value={day} onChange={(e) => setDay(Number(e.target.value))}>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option value={i + 1} key={i}>
+                    {i + 1}일
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {method && (
+            <label>
+              첫 청구일
+              <input
+                type="date"
+                min={basis}
+                value={firstDueOn ?? ''}
+                onChange={(e) => setFirstDue(e.target.value)}
+              />
+            </label>
+          )}
+        </div>
+        {method && (
+          <p className="item-meta">
+            카드로 할부하면 매월 상환일은 카드 결제일로 자동 설정되고 바꿀 수 없어요. 바꾸려면 계좌
+            · 카드에서 카드 결제일을 수정해 주세요.
+          </p>
+        )}
+        {value && termsChanged && (
+          <label className="changed-terms">
+            변경 조건 적용일
+            <input
+              required
+              type="date"
+              min={today}
+              value={effective}
+              onChange={(e) => setEffective(e.target.value)}
+            />
+            <span className="item-meta">
+              바꾼 연 이율 · 월 납입액 · 상환일이 이 날짜 이후 회차부터 적용돼요. 이전 회차는 원래
+              조건으로 계산해요.
+            </span>
+          </label>
+        )}
+
+        {progress && (
+          <>
+            <h3 className="form-section">상환 진행</h3>
+            <div className="notice installment-progress" data-testid="debt-progress">
+              {progress.passed > 0 ? (
+                <>
+                  현재 <strong>{progress.passed}회차</strong>까지 상환일이 지났어요
+                  {progress.nextOn && (
+                    <>
+                      {' '}
+                      · 다음 {progress.nextNo}회차 {progress.nextOn}
+                    </>
+                  )}
+                </>
+              ) : (
+                <>아직 지난 상환일이 없어요 · 1회차 {progress.nextOn ?? '—'}</>
+              )}
+              {progress.total !== null && <> · 총 {progress.total}회차 예상</>}
+            </div>
+          </>
+        )}
         {rows.length > 0 && (
           <section className="history-block" aria-label="지난 회차 납부 내역">
             <div className="row between">
@@ -341,9 +391,9 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
               </span>
             </div>
             <p className="item-meta">
-              원금 기준일 이후 지난 상환일마다 계산한 납부액이에요. 이자 = 남은 원금 × 연 이율 ÷ 12,
-              나머지는 원금으로 계산해요. 실제와 다르면 금액을 눌러 고치고, 내지 않은 회차는 상태를
-              눌러 미지불로 바꿔 주세요.
+              지난 상환일은 계산한 금액을 낸 것으로 봐요. 이자 = 남은 원금 × 연 이율 ÷ 12, 나머지는
+              원금. 실제와 다르면 금액을 눌러 고치고, 내지 않은 회차는 상태를 눌러 미지불로 바꿔
+              주세요.
             </p>
             <div className="table-wrap">
               <table className="history-table">
@@ -435,23 +485,10 @@ export function DebtForm({ value, onClose }: { value?: StoredDebt; onClose: () =
               </p>
             )}
             <p className="item-meta">
-              저장하면 지불 완료 회차가 상환일 날짜의 상환 기록으로 남고, 그 금액만큼{' '}
-              {method ? '카드 대금 출금 계좌' : '상환 계좌'} 잔액과 그달 지출에 반영돼요. 미지불
-              회차는 미납으로 남아요.
+              이 표는 남은 원금과 회차 계산에만 쓰여요. 실제 돈은 지출의 카드 대금이나 계좌 이체로
+              잡히므로 상환을 따로 기록하지 않아요.
             </p>
           </section>
-        )}
-        {value && (
-          <label>
-            변경 조건 적용일
-            <input
-              required
-              type="date"
-              min={today}
-              value={effective}
-              onChange={(e) => setEffective(e.target.value)}
-            />
-          </label>
         )}
         {error && (
           <p role="alert" className="notice error">

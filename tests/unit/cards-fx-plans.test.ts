@@ -7,6 +7,10 @@ import {
   installmentProgress,
 } from '@/modules/debts/history';
 import { projectDebt } from '@/modules/debts/project';
+import { debtPayments, projectStoredDebt } from '@/modules/debts/history';
+import { debtSummary } from '@/modules/forecast/summaries';
+import { monthFixedCosts } from '@/modules/forecast/month';
+import { nextMonthly } from '@/modules/income/dates';
 import { cashDate, withCardTiming } from '@/modules/cards/billing';
 import { buildForecast } from '@/modules/forecast/calculate';
 import { currentPlan, expandSchedule } from '@/modules/schedules/expand';
@@ -223,5 +227,101 @@ describe('subscription plan change', () => {
       total: 365,
       value: '61151',
     });
+  });
+});
+
+describe('repayments without separate records', () => {
+  const loan: StoredDebt = {
+    id: '00000000-0000-4000-8000-000000000040',
+    name: '신용대출',
+    principal: '1000000',
+    originalPrincipal: null,
+    basisOn: '2026-06-10',
+    accountId: ACCOUNT_ID,
+    categoryId: CATEGORY_ID,
+    version: 1,
+    terms: [
+      { effectiveFrom: '2026-06-10', annualRatePct: '12', monthlyPayment: '100000', payDay: 25 },
+    ],
+    payments: [],
+  };
+  it('treats every passed installment as paid at its calculated amount', () => {
+    const paid = debtPayments(loan, '2026-10-23');
+    expect(paid.map((p) => p.scheduledOn)).toEqual([
+      '2026-06-25',
+      '2026-07-25',
+      '2026-08-25',
+      '2026-09-25',
+    ]);
+    expect(projectStoredDebt(loan, '2026-10-23').outstanding).toBe('634564');
+  });
+  it('keeps installments marked unpaid as due, and uses changed amounts', () => {
+    const marked = {
+      ...loan,
+      installments: { '2026-07-25': { paid: false }, '2026-08-25': { amount: '120000' } },
+    };
+    expect(debtPayments(marked, '2026-10-23').map((p) => p.scheduledOn)).toEqual([
+      '2026-06-25',
+      '2026-08-25',
+      '2026-09-25',
+    ]);
+    const p = projectStoredDebt(marked, '2026-10-23');
+    expect(p.items[0].dueOn).toBe('2026-07-25');
+    expect(p.outstanding).toBe('707091');
+  });
+  it('splits category totals into repaid and remaining principal', () => {
+    const summary = debtSummary([loan], '2026-10-23');
+    expect(summary.byCategory[0]).toMatchObject({
+      monthlyKrw: '100000',
+      outstandingKrw: '634564',
+      paidKrw: '365436',
+    });
+  });
+  it("counts this month's passed and upcoming installments as fixed costs", () => {
+    const source = {
+      accounts: [],
+      categories: [],
+      transactions: [],
+      debts: [{ ...loan, terms: [{ ...loan.terms[0], payDay: 10 }] }],
+    };
+    // 10월 10일 회차는 지났으니 납부, 다음은 11월 → 이번 달은 한 회차만.
+    expect(monthFixedCosts(source, '2026-10', '2026-10-23').debtKrw).toBe('100000');
+  });
+});
+
+describe('form inputs that are not filled in yet', () => {
+  it('does not compute a remaining value without an amount', () => {
+    expect(
+      remainingValue(
+        {
+          effectiveFrom: '2026-03-10',
+          firstOn: '2026-03-10',
+          interval: 'year',
+          amount: '',
+          status: 'active',
+        },
+        '2026-09-05',
+      ),
+    ).toBeNull();
+    expect(
+      remainingValue(
+        {
+          effectiveFrom: '2026-03-10',
+          firstOn: '2026-03-10',
+          interval: 'year',
+          amount: '120000',
+          status: 'active',
+          currency: 'USD',
+          foreignAmount: '',
+        },
+        '',
+      ),
+    ).toBeNull();
+  });
+  it('finds the next monthly payday, clamping to the end of short months', () => {
+    expect(nextMonthly('2026-10-23', 25)).toBe('2026-10-25');
+    expect(nextMonthly('2026-10-23', 10)).toBe('2026-11-10');
+    expect(nextMonthly('2027-01-31', 31)).toBe('2027-01-31');
+    expect(nextMonthly('2027-02-01', 31)).toBe('2027-02-28');
   });
 });

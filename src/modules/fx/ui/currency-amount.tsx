@@ -88,7 +88,7 @@ export function CurrencyAmount({
     const rateChanged = v.fxRate !== rate.rate || v.fxRateOn !== rate.rateOn;
     const estimate =
       v.foreignAmount && /^\d+(\.\d{1,2})?$/.test(v.foreignAmount) && Number(v.foreignAmount) > 0
-        ? estimateKrw(v.foreignAmount, rate.rate, fee)
+        ? estimateKrw(v.foreignAmount, rate.rate, /^\d{1,2}(\.\d{1,2})?$/.test(fee) ? fee : '0')
         : '';
     if (rateChanged || (!manual && estimate !== v.amount))
       onChange({

@@ -2,7 +2,7 @@
 import { Decimal, sumMoney } from '@/modules/ledger/money';
 import { calculateLedger } from '@/modules/ledger/calculate';
 import { expandSchedule, anchoredDate } from '@/modules/schedules/expand';
-import { projectDebt } from '@/modules/debts/project';
+import { debtPayments, projectStoredDebt } from '@/modules/debts/history';
 import { cardBills, withCardTiming } from '@/modules/cards/billing';
 import type { CashAccount, Category, PaymentMethod, Transaction } from '@/modules/ledger/types';
 import type { StoredSchedule } from '@/modules/schedules/types';
@@ -35,7 +35,7 @@ export function scheduleItems(source: MonthSource, from: string, to: string): Fo
   );
 }
 export function debtItems(source: MonthSource, today: string): ForecastItem[] {
-  return (source.debts ?? []).flatMap((d) => projectDebt(d, d.terms, d.payments, today).items);
+  return (source.debts ?? []).flatMap((d) => projectStoredDebt(d, today).items);
 }
 /** Unpaid credit card bills from tomorrow through `to`; earlier bills already hit the account. */
 export function cardBillItems(source: MonthSource, today: string, to: string): ForecastItem[] {
@@ -85,7 +85,13 @@ export function monthFixedCosts(source: MonthSource, month: string, today: strin
     to = endOfMonth(month);
   const inMonth = (t: Transaction) =>
     t.occurredOn >= from && t.occurredOn <= to && t.occurredOn <= today;
-  const paidDebt = source.transactions.filter((t) => t.kind === 'debt_payment' && inMonth(t));
+  // Installments due this month and already passed count as paid (see debtPayments).
+  const paidDebt = (source.debts ?? []).flatMap((d) =>
+    debtPayments(d, today)
+      .filter((p) => p.paidOn >= from && p.paidOn <= to)
+      .map((p) => ({ amount: sumMoney([p.principal, p.interest, p.fee]) })),
+  );
+
   const dueDebt = debtItems(source, today).filter((i) => i.dueOn >= from && i.dueOn <= to);
   const paidSchedules = source.transactions.filter(
     (t) => t.kind === 'expense' && t.occurrence?.source === 'schedule' && inMonth(t),

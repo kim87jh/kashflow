@@ -10,7 +10,7 @@ import { accountBalances } from '@/modules/ledger/calculate';
 import { Decimal, formatKrw, sumMoney } from '@/modules/ledger/money';
 import type { CashAccount, PaymentMethod } from '@/modules/ledger/types';
 import { cardBills, type CardBill } from '../billing';
-import { projectDebt } from '@/modules/debts/project';
+import { projectStoredDebt } from '@/modules/debts/history';
 import type { StoredDebt } from '@/modules/debts/types';
 const kindIcons = { cash: Wallet, check: CreditCard, credit: CreditCard };
 export function AccountsPage() {
@@ -26,7 +26,7 @@ export function AccountsPage() {
   const installments = ((data?.debts ?? []) as StoredDebt[]).flatMap((d) => {
     const card = methods.find((m) => m.id === d.paymentMethodId);
     if (!card) return [];
-    return projectDebt(d, d.terms, d.payments, today)
+    return projectStoredDebt(d, today)
       .items.filter((i) => i.dueOn > today)
       .map((i) => ({
         methodId: card.id,

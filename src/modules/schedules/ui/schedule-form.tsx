@@ -9,7 +9,14 @@ import { CurrencyAmount, moneyValue, type MoneyValue } from '@/modules/fx/ui/cur
 import { currentPlan, revisionContext } from '../expand';
 import type { StoredSchedule, ScheduleRevision, Schedule } from '../types';
 import { PlanChangeFields, emptyPlanDraft, planPayload } from './plan-change';
-const cardKinds: Schedule['kind'][] = ['subscription', 'expense'];
+type Kind = Extract<Schedule['kind'], 'subscription' | 'expense'>;
+const kindLabels: Record<Kind, string> = { subscription: '구독', expense: '정기 지출' };
+const statusDateLabels = {
+  active: '재개일',
+  paused: '일시 정지일',
+  cancelled: '종료일',
+} as const;
+/** 정기 납부 추가 · 수정: subscriptions and recurring expenses billed monthly or yearly. */
 export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClose: () => void }) {
   const { data, refresh } = useWorkspace(),
     { run, busy, error } = useMutation(),
@@ -17,12 +24,14 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
     last = value ? currentPlan(value.revisions, today) : undefined,
     context = value ? revisionContext(value, value.revisions.at(-1)) : null;
   const [name, setName] = useState(value?.name ?? ''),
-    [kind, setKind] = useState<Schedule['kind']>(context?.kind ?? 'subscription'),
+    [kind, setKind] = useState<Kind>(context?.kind === 'expense' ? 'expense' : 'subscription'),
     [money, setMoney] = useState<MoneyValue>(() => moneyValue(last)),
-    [interval, setInterval] = useState<ScheduleRevision['interval']>(last?.interval ?? 'month'),
+    [interval, setInterval] = useState<ScheduleRevision['interval']>(
+      last?.interval === 'year' ? 'year' : (last?.interval ?? 'month'),
+    ),
     [first, setFirst] = useState(last?.firstOn ?? today),
     [effective, setEffective] = useState(today),
-    [status, setStatus] = useState(last?.status ?? 'active'),
+    [status, setStatus] = useState<ScheduleRevision['status']>(last?.status ?? 'active'),
     [methodId, setMethodId] = useState(context?.paymentMethodId ?? ''),
     [account, setAccount] = useState(
       context?.accountId ?? data?.accounts.find((a) => !a.archived)?.id ?? '',
@@ -32,25 +41,38 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
         data?.categories.find((c) => !c.archived && c.kind === 'expense')?.id ??
         '',
     ),
-    [toAccount, setToAccount] = useState(context?.toAccountId ?? ''),
     [changed, setChanged] = useState(false),
     [plan, setPlan] = useState(() => emptyPlanDraft(today));
-  const usesCard = cardKinds.includes(kind);
   const cards = (data?.paymentMethods ?? []).filter(
     (m) => m.kind !== 'cash' && (!m.archived || m.id === context?.paymentMethodId),
   );
-  const method = usesCard ? cards.find((m) => m.id === methodId) : undefined;
-  const usesCurrency = ['subscription', 'expense', 'income', 'refund'].includes(kind);
-  const price = usesCurrency ? money : moneyValue({ amount: money.amount });
+  const method = cards.find((m) => m.id === methodId);
+  const accountId = method?.accountId ?? account;
   const draftRevision: ScheduleRevision = {
     effectiveFrom: first,
     firstOn: first,
     interval,
     status: 'active',
-    ...price,
+    ...money,
   };
+  // Editing: what changed decides whether a date is asked for, and what it is called.
+  const statusChanged = !!last && status !== last.status;
+  const termsChanged =
+    !!last &&
+    !!context &&
+    (money.amount !== last.amount ||
+      (money.currency ?? null) !== (last.currency ?? null) ||
+      (money.foreignAmount ?? null) !== (last.foreignAmount ?? null) ||
+      interval !== last.interval ||
+      first !== last.firstOn ||
+      kind !== context.kind ||
+      accountId !== context.accountId ||
+      category !== (context.categoryId ?? '') ||
+      (method?.id ?? null) !== (context.paymentMethodId ?? null));
+  const needsDate = statusChanged || termsChanged;
+  const dateLabel = statusChanged ? statusDateLabels[status] : '변경 적용일';
   return (
-    <Modal title={value ? '일정 수정' : '일정 추가'} onClose={onClose}>
+    <Modal title={value ? '정기 납부 수정' : '정기 납부 추가'} onClose={onClose}>
       <form
         className="form-stack"
         onSubmit={async (e) => {
@@ -62,26 +84,27 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
                 id: value?.id,
                 name,
                 kind,
-                accountId: method?.accountId ?? account,
-                categoryId: ['subscription', 'expense', 'income', 'refund'].includes(kind)
-                  ? category
-                  : null,
-                toAccountId: kind === 'transfer' ? toAccount : null,
+                accountId,
+                categoryId: category,
+                toAccountId: null,
                 paymentMethodId: method?.id ?? null,
               },
-              revision: {
-                effectiveFrom: value ? effective : today,
-                firstOn: first,
-                interval,
-                amount: money.amount,
-                status,
-                currency: price.currency,
-                foreignAmount: price.currency ? price.foreignAmount : null,
-                fxRate: price.currency ? price.fxRate : null,
-                fxRateOn: price.currency ? price.fxRateOn : null,
-              },
+              revision:
+                value && !needsDate
+                  ? null
+                  : {
+                      effectiveFrom: value ? effective : today,
+                      firstOn: first,
+                      interval,
+                      amount: money.amount,
+                      status,
+                      currency: money.currency,
+                      foreignAmount: money.currency ? money.foreignAmount : null,
+                      fxRate: money.currency ? money.fxRate : null,
+                      fxRateOn: money.currency ? money.fxRateOn : null,
+                    },
               exceptions: value?.exceptions ?? [],
-              planChange: !value && changed && usesCard ? planPayload(plan) : null,
+              planChange: !value && changed ? planPayload(plan) : null,
             },
             value?.version,
           );
@@ -92,34 +115,39 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
         }}
       >
         <label>
-          일정 이름
+          정기 납부 이름
           <input
             required
             maxLength={1000}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="예: 음악 스트리밍"
+            placeholder="예: 넷플릭스, 관리비, 보험료"
           />
         </label>
-        {usesCurrency ? (
-          <CurrencyAmount
-            label="청구 금액"
-            value={money}
-            onChange={setMoney}
-            date={first > today ? today : first}
-          />
-        ) : (
-          <label>
-            청구 금액
-            <input
-              required
-              inputMode="numeric"
-              pattern="[0-9]+"
-              value={money.amount}
-              onChange={(e) => setMoney(moneyValue({ amount: e.target.value }))}
-            />
-          </label>
-        )}
+        <div className="segmented wide" role="radiogroup" aria-label="거래 종류">
+          {(Object.keys(kindLabels) as Kind[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              className={kind === k ? 'active' : ''}
+              onClick={() => setKind(k)}
+            >
+              {kindLabels[k]}
+            </button>
+          ))}
+        </div>
+        <p className="item-meta">
+          구독은 서비스 이용료(넷플릭스, 클라우드 등), 정기 지출은 관리비·보험료·학원비처럼 매번
+          나가는 고정비예요.
+        </p>
+        <CurrencyAmount
+          label="청구 금액"
+          value={money}
+          onChange={setMoney}
+          date={first > today ? today : first}
+        />
         <div className="form-grid">
           <label>
             결제 주기
@@ -129,7 +157,7 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
             >
               <option value="month">매월</option>
               <option value="year">매년</option>
-              <option value="once">한 번</option>
+              {last?.interval === 'once' && <option value="once">한 번 (예전 일정)</option>}
             </select>
           </label>
           <label>
@@ -137,20 +165,18 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
             <input required type="date" value={first} onChange={(e) => setFirst(e.target.value)} />
           </label>
         </div>
-        {usesCard && (
-          <label>
-            결제 수단
-            <select value={methodId} onChange={(e) => setMethodId(e.target.value)}>
-              <option value="">계좌에서 직접 · 자동이체</option>
-              {cards.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {methodKindLabels[m.kind]} · {m.name}
-                  {m.archived ? ' (보관됨)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label>
+          결제 수단
+          <select value={methodId} onChange={(e) => setMethodId(e.target.value)}>
+            <option value="">계좌에서 직접 · 자동이체</option>
+            {cards.map((m) => (
+              <option key={m.id} value={m.id}>
+                {methodKindLabels[m.kind]} · {m.name}
+                {m.archived ? ' (보관됨)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
         {method?.kind === 'credit' && (
           <p className="notice">
             {method.name}로 결제하면 지출은 결제일에 잡히고, 통장에서는 카드 결제일({method.payDay}
@@ -163,12 +189,12 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
             <select
               required
               disabled={!!method}
-              value={method?.accountId ?? account}
+              value={accountId}
               onChange={(e) => setAccount(e.target.value)}
             >
               <option value="">선택</option>
               {data?.accounts
-                .filter((a) => !a.archived || a.id === account || a.id === method?.accountId)
+                .filter((a) => !a.archived || a.id === accountId)
                 .map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -178,18 +204,10 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
           </label>
           <label>
             카테고리
-            <select
-              required={['subscription', 'expense', 'income', 'refund'].includes(kind)}
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
+            <select required value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">선택</option>
               {data?.categories
-                .filter(
-                  (c) =>
-                    (!c.archived || c.id === category) &&
-                    c.kind === (kind === 'income' ? 'income' : 'expense'),
-                )
+                .filter((c) => (!c.archived || c.id === category) && c.kind === 'expense')
                 .map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -198,7 +216,39 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
             </select>
           </label>
         </div>
-        {!value && usesCard && interval !== 'once' && (
+        {value && (
+          <label>
+            정기 납부 상태
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as ScheduleRevision['status'])}
+            >
+              <option value="active">활성</option>
+              <option value="paused">일시 정지</option>
+              <option value="cancelled">종료</option>
+            </select>
+          </label>
+        )}
+        {value && needsDate && (
+          <label className="changed-terms">
+            {dateLabel}
+            <input
+              required
+              type="date"
+              min={today}
+              value={effective}
+              onChange={(e) => setEffective(e.target.value)}
+            />
+            <span className="item-meta">
+              {statusChanged && status !== 'active'
+                ? `${effective}부터는 결제가 잡히지 않아요. 그 전 결제는 그대로 남아요.`
+                : statusChanged
+                  ? `${effective} 이후 결제일부터 다시 결제가 잡혀요.`
+                  : `${effective} 이후 결제부터 바꾼 내용이 적용돼요. 지난 결제는 그대로예요.`}
+            </span>
+          </label>
+        )}
+        {!value && interval !== 'once' && (
           <>
             <label className="checkbox-label">
               <input
@@ -216,70 +266,9 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
             )}
           </>
         )}
-        <details className="inline-details" open={!!value || undefined}>
-          <summary>거래 종류 · 적용일 · 상태</summary>
-          <div className="form-stack">
-            <label>
-              거래 종류
-              <select
-                value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value as Schedule['kind']);
-                  setCategory('');
-                }}
-              >
-                <option value="subscription">구독</option>
-                <option value="expense">정기 지출</option>
-                <option value="income">정기 수입</option>
-                <option value="refund">예정 환불</option>
-                <option value="transfer">계좌 이체</option>
-                <option value="investment_in">투자 계좌 입금</option>
-                <option value="investment_out">투자 계좌 출금</option>
-              </select>
-            </label>
-            {kind === 'transfer' && (
-              <label>
-                입금 계좌
-                <select required value={toAccount} onChange={(e) => setToAccount(e.target.value)}>
-                  <option value="">선택</option>
-                  {data?.accounts
-                    .filter((a) => !a.archived && a.id !== account)
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            )}
-            {value && (
-              <label>
-                조건 적용일
-                <input
-                  required
-                  type="date"
-                  min={today}
-                  value={effective}
-                  onChange={(e) => setEffective(e.target.value)}
-                />
-              </label>
-            )}
-            <label>
-              일정 상태
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as ScheduleRevision['status'])}
-              >
-                <option value="active">활성</option>
-                <option value="paused">일시 중지</option>
-                <option value="cancelled">종료</option>
-              </select>
-            </label>
-          </div>
-        </details>
         <p className="muted">
-          실제 결제는 결제 확인 후 기록됩니다. 조건 변경은 적용일 이후 미결제 회차에 반영됩니다.
-          {value && ' 요금제를 바꿨다면 일정 카드의 ‘요금제 변경’을 이용해 주세요.'}
+          실제 결제는 결제 확인 후 기록됩니다.
+          {value && ' 요금제를 바꿨다면 카드의 ‘요금제 변경’을 이용해 주세요.'}
         </p>
         {error && (
           <p role="alert" className="notice error">

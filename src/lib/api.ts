@@ -70,7 +70,7 @@ export function checkDatabaseError(error: { message: string; code?: string } | n
   if (m.includes('CATEGORY_IN_USE'))
     throw new DomainError(
       'CATEGORY_IN_USE',
-      '이 카테고리를 쓰는 구독·일정이나 부채가 있어요. 그 항목의 카테고리를 먼저 바꿔 주세요.',
+      '이 카테고리를 쓰는 정기 납부나 부채가 있어요. 그 항목의 카테고리를 먼저 바꿔 주세요.',
       422,
     );
   if (m.includes('CATEGORY_KIND_LOCKED'))

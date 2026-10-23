@@ -33,14 +33,22 @@ export function ScheduleList() {
     [exception, setException] = useState<ForecastItem | null>(null),
     [planFor, setPlanFor] = useState<StoredSchedule | null>(null),
     [month, setMonth] = useState('');
-  const schedules = (data?.schedules ?? []) as StoredSchedule[],
+  const allSchedules = (data?.schedules ?? []) as StoredSchedule[],
     today = data?.today ?? '',
     selected = month || today.slice(0, 7);
+  // 정기 납부 = subscriptions and recurring expenses. Monthly income lives in 수입.
+  const schedules = allSchedules.filter((s) => {
+    const kind = scheduleContextOn(s, s.revisions, today).kind;
+    return (
+      (kind === 'subscription' || kind === 'expense') &&
+      s.revisions.some((r) => r.interval !== 'once')
+    );
+  });
   const methods = useMemo(() => data?.paymentMethods ?? [], [data]);
   const all = useMemo(
     () =>
       withCardTiming(
-        schedules.flatMap((s) =>
+        allSchedules.flatMap((s) =>
           expandSchedule(
             s,
             s.revisions,
@@ -54,24 +62,25 @@ export function ScheduleList() {
         ),
         methods,
       ),
-    [schedules, data, today, methods],
+    [allSchedules, data, today, methods],
   );
-  const rows = all.filter((i) => i.dueOn.startsWith(selected));
+  const outflows = all.filter((i) => i.direction !== 'in');
+  const rows = outflows.filter((i) => i.dueOn.startsWith(selected));
   const total = sumMoney(
     rows.filter((i) => i.state === 'pending' && i.direction === 'out').map((i) => i.amount),
   );
-  const overdue = all.filter((i) => i.state === 'pending' && i.dueOn < today);
+  const overdue = outflows.filter((i) => i.state === 'pending' && i.dueOn < today);
   const summary = useMemo(() => subscriptionSummary(schedules, today), [schedules, today]);
   return (
     <div className="page">
       <div className="page-heading">
         <div>
-          <h1>구독 · 일정</h1>
+          <h1>정기 납부</h1>
           <p className="muted">반복되는 결제도, 잊지 않고 한눈에.</p>
         </div>
         <button disabled={!data} className="button primary" onClick={() => setEditing(null)}>
           <Plus size={16} />
-          일정 추가
+          정기 납부 추가
         </button>
       </div>
       {error && (
@@ -149,10 +158,11 @@ export function ScheduleList() {
             context = scheduleContextOn(s, s.revisions, today),
             method = methods.find((m) => m.id === context.paymentMethodId);
           const equivalent = current ? monthlyEquivalent(current.amount, current.interval) : null;
-          const plannable =
-            current &&
-            current.interval !== 'once' &&
-            (context.kind === 'subscription' || context.kind === 'expense');
+          const plannable = current?.status === 'active' && current.interval !== 'once';
+          // A pause or end already planned for a later date.
+          const upcoming = s.revisions
+            .toSorted((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+            .find((r) => r.effectiveFrom > today && r.status !== (current?.status ?? 'active'));
           return (
             <section className="card debt-card" data-testid="schedule-card" key={s.id}>
               <div className="row between">
@@ -165,8 +175,12 @@ export function ScheduleList() {
                       요금제 변경
                     </button>
                   )}
-                  <button className="text-action" onClick={() => setEditing(s)}>
-                    일정 수정
+                  <button
+                    className="text-action"
+                    aria-label={`${s.name} 정기 납부 수정`}
+                    onClick={() => setEditing(s)}
+                  >
+                    수정
                   </button>
                 </div>
               </div>
@@ -186,15 +200,26 @@ export function ScheduleList() {
                       : '일회 청구'}{' '}
                   {current ? formatKrw(current.amount) : '—'}
                 </span>
-                <span className="tag green">
+                <span className={`tag ${current?.status === 'active' ? 'green' : 'amber'}`}>
                   {current?.status === 'active'
                     ? '활성'
                     : current?.status === 'paused'
-                      ? '일시 중지'
+                      ? '일시 정지'
                       : '종료'}
                 </span>
               </div>
-              {equivalent !== null && (
+              {upcoming && (
+                <p className="notice warning">
+                  {upcoming.effectiveFrom}부터{' '}
+                  {upcoming.status === 'active'
+                    ? '다시 결제돼요'
+                    : upcoming.status === 'paused'
+                      ? '일시 정지돼요'
+                      : '종료돼요'}
+                  .
+                </p>
+              )}
+              {equivalent !== null && current?.status === 'active' && (
                 <div className="metric-row">월 환산 {formatKrw(equivalent)}</div>
               )}
               <div className="metric-row">
@@ -222,7 +247,7 @@ export function ScheduleList() {
             <CalendarDays />
           </div>
           <h2>다음 결제일, 미리 챙겨 보세요</h2>
-          <p>월·년 구독과 정기 수입·지출을 등록할 수 있어요.</p>
+          <p>월·년 구독과 관리비·보험료 같은 정기 지출을 등록할 수 있어요.</p>
         </section>
       )}
       <section className="card section-gap">
@@ -246,7 +271,7 @@ export function ScheduleList() {
             <OccurrenceRow
               key={`${i.ref.sourceId}:${i.ref.scheduledOn}`}
               item={i}
-              name={schedules.find((s) => s.id === i.ref.sourceId)?.name ?? ''}
+              name={allSchedules.find((s) => s.id === i.ref.sourceId)?.name ?? ''}
               today={today}
               methods={methods}
               onPay={() => setPay(i)}
@@ -267,7 +292,7 @@ export function ScheduleList() {
               <OccurrenceRow
                 key={`${i.ref.sourceId}:${i.ref.scheduledOn}`}
                 item={i}
-                name={schedules.find((s) => s.id === i.ref.sourceId)?.name ?? ''}
+                name={allSchedules.find((s) => s.id === i.ref.sourceId)?.name ?? ''}
                 today={today}
                 methods={methods}
                 onPay={() => setPay(i)}
@@ -282,7 +307,7 @@ export function ScheduleList() {
       {pay && (
         <PaymentForm
           item={pay}
-          schedule={schedules.find((s) => s.id === pay.ref.sourceId)!}
+          schedule={allSchedules.find((s) => s.id === pay.ref.sourceId)!}
           onClose={() => setPay(null)}
         />
       )}{' '}
@@ -290,7 +315,7 @@ export function ScheduleList() {
       {exception && (
         <ExceptionForm
           item={exception}
-          schedule={schedules.find((s) => s.id === exception.ref.sourceId)!}
+          schedule={allSchedules.find((s) => s.id === exception.ref.sourceId)!}
           onClose={() => setException(null)}
         />
       )}

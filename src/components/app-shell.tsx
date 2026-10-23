@@ -28,7 +28,7 @@ const links = [
   { href: '/', label: '대시보드', short: '홈', icon: LayoutDashboard },
   { href: '/transactions', label: '지출', short: '지출', icon: ArrowLeftRight },
   { href: '/budgets', label: '예산', short: '예산', icon: PiggyBank },
-  { href: '/subscriptions', label: '구독 · 일정', short: '구독', icon: CalendarDays },
+  { href: '/subscriptions', label: '정기 납부', short: '정기', icon: CalendarDays },
   { href: '/debts', label: '부채 · 할부', short: '부채·할부', icon: Landmark },
   { href: '/accounts', label: '계좌 · 카드', short: '카드', icon: CreditCard },
   { href: '/income', label: '수입', short: '수입', icon: HandCoins },

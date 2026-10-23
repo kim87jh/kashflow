@@ -2266,3 +2266,46 @@ tr:last-child td {
     grid-template-columns: minmax(0, 1fr) 104px;
   }
 }
+
+/* Form sections and locked fields */
+.form-section {
+  margin: 6px 0 -4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.form-stack > .form-section:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.locked-input {
+  background: #f3f6f4;
+  color: #465a50;
+}
+.changed-terms {
+  border-left: 3px solid #f2e7ce;
+  padding-left: 12px;
+}
+.segmented.wide {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: 100%;
+}
+.repayment-block {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.repayment-block h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.repayment-block .table-wrap {
+  max-height: 340px;
+  overflow: auto;
+}

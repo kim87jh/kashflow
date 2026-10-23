@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Modal } from '@/components/modal';
 import { useMutation } from '@/lib/client-request';
 import { useWorkspace } from '@/modules/ledger/ui/use-ledger';
-import { Decimal, formatKrw } from '@/modules/ledger/money';
+import { formatKrw } from '@/modules/ledger/money';
 import { CurrencyAmount, moneyValue, type MoneyValue } from '@/modules/fx/ui/currency-amount';
 import { formatForeign, type ForeignCurrency } from '@/modules/fx/currency';
 import { anchoredDate, currentPlan } from '../expand';
@@ -77,11 +77,8 @@ export function PlanChangeFields({
         <p className="notice">
           참고: 기존 {previous!.interval === 'year' ? '연' : '월'} 요금제({left.start}~{left.end})의
           남은 기간 {left.left}일 / {left.total}일 → 남은 가치 약 {formatKrw(left.value)}
-          {previous!.currency && previous!.foreignAmount
-            ? ` (${formatForeign(
-                previous!.currency,
-                new Decimal(previous!.foreignAmount).mul(left.left).div(left.total).toFixed(2),
-              )})`
+          {left.foreignValue && previous!.currency
+            ? ` (${formatForeign(previous!.currency, left.foreignValue)})`
             : ''}
           . 서비스마다 차액 계산이 달라서, 실제 결제된 차액을 아래에 입력해 주세요.
         </p>

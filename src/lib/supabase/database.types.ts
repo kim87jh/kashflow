@@ -223,6 +223,7 @@ Row:{
 "updated_at":string;
 "paymentMethodId":string|null;
 "firstDueOn":string|null;
+"installments":Json;
 };
 Insert:{
 "id"?:string;
@@ -238,6 +239,7 @@ Insert:{
 "updated_at"?:string;
 "paymentMethodId"?:string|null;
 "firstDueOn"?:string|null;
+"installments"?:Json;
 };
 Update:{
 "id"?:string;
@@ -253,6 +255,7 @@ Update:{
 "updated_at"?:string;
 "paymentMethodId"?:string|null;
 "firstDueOn"?:string|null;
+"installments"?:Json;
 };
 Relationships:[];
 };
