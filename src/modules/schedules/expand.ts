@@ -8,7 +8,31 @@ export function revisionContext(schedule: Schedule, revision?: ScheduleRevision)
     accountId: revision?.accountId ?? schedule.accountId,
     toAccountId: revision?.toAccountId === undefined ? schedule.toAccountId : revision.toAccountId,
     categoryId: revision?.categoryId === undefined ? schedule.categoryId : revision.categoryId,
+    paymentMethodId:
+      revision?.paymentMethodId === undefined
+        ? (schedule.paymentMethodId ?? null)
+        : revision.paymentMethodId,
   };
+}
+/** The revision whose conditions apply to an occurrence originally due on `on`. */
+export function revisionOn(
+  revisions: ScheduleRevision[],
+  on: string,
+): ScheduleRevision | undefined {
+  const sorted = revisions.toSorted((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  return sorted.filter((r) => r.effectiveFrom <= on).at(-1) ?? sorted[0];
+}
+/**
+ * The revision describing the plan in force on `today`. A one-time charge from a plan change is
+ * skipped when a later plan exists, so the card shows the plan rather than the one-off charge.
+ */
+export function currentPlan(revisions: ScheduleRevision[], today: string) {
+  const sorted = revisions.toSorted((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  const index = sorted.findLastIndex((r) => r.effectiveFrom <= today);
+  const current = sorted[Math.max(index, 0)];
+  if (current?.interval === 'once' && sorted[index + 1] && sorted[index + 1].interval !== 'once')
+    return sorted[index + 1];
+  return current;
 }
 export function scheduleContextOn(
   schedule: Schedule,
@@ -16,7 +40,14 @@ export function scheduleContextOn(
   on: string,
 ): ScheduleContext {
   const frozen = schedule.occurrences?.find((o) => o.scheduledOn === on);
-  if (frozen) return frozen;
+  if (frozen)
+    return {
+      kind: frozen.kind,
+      accountId: frozen.accountId,
+      toAccountId: frozen.toAccountId,
+      categoryId: frozen.categoryId,
+      paymentMethodId: frozen.paymentMethodId ?? null,
+    };
   return revisionContext(
     schedule,
     revisions
@@ -82,6 +113,9 @@ export function expandSchedule(
             dueOn,
             kind: context.kind,
             amount: revision.amount,
+            paymentMethodId: context.paymentMethodId,
+            currency: revision.currency ?? null,
+            foreignAmount: revision.foreignAmount ?? null,
             direction:
               context.kind === 'transfer'
                 ? 'neutral'
@@ -108,6 +142,7 @@ export function expandSchedule(
       dueOn,
       kind: occurrence.kind,
       amount: occurrence.amount,
+      paymentMethodId: occurrence.paymentMethodId ?? null,
       direction:
         occurrence.kind === 'transfer'
           ? 'neutral'

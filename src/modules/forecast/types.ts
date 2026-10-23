@@ -8,6 +8,12 @@ export type ForecastItem = {
   direction: 'in' | 'out' | 'neutral';
   categoryId: string | null;
   state: 'pending' | 'paid' | 'skipped';
+  /** Card the occurrence is paid with, if any. */
+  paymentMethodId?: string | null;
+  /** When the cash actually leaves the account: a credit card's pay day, otherwise `dueOn`. */
+  cashOn?: LocalDate;
+  currency?: 'USD' | 'JPY' | 'EUR' | null;
+  foreignAmount?: string | null;
 };
 import type { Transaction, Month } from '@/modules/ledger/types';
 export type ForecastInput = {

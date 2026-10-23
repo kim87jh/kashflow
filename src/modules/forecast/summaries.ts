@@ -1,12 +1,11 @@
 import { Decimal, sumMoney } from '@/modules/ledger/money';
-import { monthlyEquivalent } from '@/modules/schedules/expand';
+import { currentPlan, monthlyEquivalent } from '@/modules/schedules/expand';
 import { projectDebt } from '@/modules/debts/project';
 import type { StoredSchedule } from '@/modules/schedules/types';
 import type { StoredDebt } from '@/modules/debts/types';
 export type CategoryShare = { categoryId: string | null; count: number; monthlyKrw: string };
 function currentRevision(s: StoredSchedule, today: string) {
-  const sorted = s.revisions.toSorted((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
-  return sorted.filter((r) => r.effectiveFrom <= today).at(-1) ?? sorted[0];
+  return currentPlan(s.revisions, today);
 }
 function byCategory(rows: { categoryId: string | null; monthlyKrw: string }[]): CategoryShare[] {
   const groups = new Map<string | null, CategoryShare>();

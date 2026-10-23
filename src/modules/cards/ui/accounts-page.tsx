@@ -9,7 +9,9 @@ import { methodKindLabels } from '@/modules/ledger/ui/quick-expense-dialog';
 import { accountBalances } from '@/modules/ledger/calculate';
 import { Decimal, formatKrw, sumMoney } from '@/modules/ledger/money';
 import type { CashAccount, PaymentMethod } from '@/modules/ledger/types';
-import { cardBills } from '../billing';
+import { cardBills, type CardBill } from '../billing';
+import { projectDebt } from '@/modules/debts/project';
+import type { StoredDebt } from '@/modules/debts/types';
 const kindIcons = { cash: Wallet, check: CreditCard, credit: CreditCard };
 export function AccountsPage() {
   const { data, error } = useWorkspace();
@@ -20,7 +22,42 @@ export function AccountsPage() {
     month = today.slice(0, 7);
   const balances = data ? accountBalances(data.accounts, data.transactions, today, methods) : {};
   const bills = data ? cardBills(methods, data.transactions) : [];
-  const upcoming = bills.filter((b) => b.billOn > today && b.amount !== '0');
+  // Card installments (부채 · 할부) are billed together with the purchases on the same pay day.
+  const installments = ((data?.debts ?? []) as StoredDebt[]).flatMap((d) => {
+    const card = methods.find((m) => m.id === d.paymentMethodId);
+    if (!card) return [];
+    return projectDebt(d, d.terms, d.payments, today)
+      .items.filter((i) => i.dueOn > today)
+      .map((i) => ({
+        methodId: card.id,
+        accountId: card.accountId,
+        billOn: i.dueOn,
+        amount: i.amount,
+      }));
+  });
+  const upcoming: (CardBill & { installmentKrw: string })[] = (() => {
+    const map = new Map<string, CardBill & { installmentKrw: string }>();
+    for (const b of bills.filter((b) => b.billOn > today))
+      map.set(`${b.methodId}:${b.billOn}`, { ...b, installmentKrw: '0' });
+    for (const i of installments) {
+      const key = `${i.methodId}:${i.billOn}`;
+      const bill = map.get(key) ?? {
+        methodId: i.methodId,
+        accountId: i.accountId,
+        billOn: i.billOn,
+        closeOn: '',
+        amount: '0',
+        count: 0,
+        installmentKrw: '0',
+      };
+      bill.amount = sumMoney([bill.amount, i.amount]);
+      bill.installmentKrw = sumMoney([bill.installmentKrw, i.amount]);
+      map.set(key, bill);
+    }
+    return [...map.values()]
+      .filter((b) => b.amount !== '0')
+      .toSorted((a, b) => a.billOn.localeCompare(b.billOn));
+  })();
   const usage = (id: string) =>
     sumMoney(
       (data?.transactions ?? [])
@@ -180,7 +217,9 @@ export function AccountsPage() {
                 <div>
                   <div className="item-name">{methods.find((m) => m.id === b.methodId)?.name}</div>
                   <div className="item-meta">
-                    {b.billOn} 결제 · {accountName(b.accountId)} · {b.closeOn} 마감분 {b.count}건
+                    {b.billOn} 결제 · {accountName(b.accountId)}
+                    {b.count > 0 ? ` · ${b.closeOn} 마감분 ${b.count}건` : ''}
+                    {b.installmentKrw !== '0' ? ` · 할부 ${formatKrw(b.installmentKrw)} 포함` : ''}
                   </div>
                 </div>
                 <strong className="mono">{formatKrw(b.amount)}</strong>

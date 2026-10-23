@@ -1,5 +1,6 @@
 import { Decimal } from '@/modules/ledger/money';
 import type { PaymentMethod, Transaction } from '@/modules/ledger/types';
+import type { ForecastItem } from '@/modules/forecast/types';
 
 function lastDay(year: number, month: number) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -67,5 +68,24 @@ export function isDeferred(t: Transaction, methods: PaymentMethod[]) {
     !!t.paymentMethodId &&
     ['expense', 'refund'].includes(t.kind) &&
     methods.some((m) => m.id === t.paymentMethodId && m.kind === 'credit')
+  );
+}
+/** The day money leaves the bank: a credit card's bill date, otherwise the day itself. */
+export function cashDate(on: string, method: PaymentMethod | undefined | null): string {
+  return method?.kind === 'credit' && method.closingDay && method.payDay
+    ? cardCycle(on, method.closingDay, method.payDay).billOn
+    : on;
+}
+/**
+ * Planned spending paid by credit card still counts as spending on its due date, but the cash
+ * leaves on the card's bill date. Debt installments on a card are already due on that bill date.
+ */
+export function withCardTiming(items: ForecastItem[], methods: PaymentMethod[]): ForecastItem[] {
+  if (!methods.length) return items;
+  const byId = new Map(methods.map((m) => [m.id, m]));
+  return items.map((item) =>
+    item.paymentMethodId && item.ref.source === 'schedule'
+      ? { ...item, cashOn: cashDate(item.dueOn, byId.get(item.paymentMethodId)) }
+      : item,
   );
 }

@@ -5,6 +5,7 @@ import { Modal } from '@/components/modal';
 import { useMutation } from '@/lib/client-request';
 import type { Transaction, SavedEntry, TransactionKind } from '../types';
 import { useWorkspace } from './use-ledger';
+import { CurrencyAmount, moneyValue, type MoneyValue } from '@/modules/fx/ui/currency-amount';
 export const kindLabels: Record<TransactionKind, string> = {
   expense: '지출',
   income: '수입',
@@ -40,7 +41,7 @@ export function QuickExpenseDialog({
   const [kind, setKind] = useState<TransactionKind>(
       refundOf ? 'refund' : (value?.kind ?? initialKind),
     ),
-    [amount, setAmount] = useState(value?.amount ?? ''),
+    [money, setMoney] = useState<MoneyValue>(() => moneyValue(value)),
     [categoryId, setCategoryId] = useState(
       value?.categoryId ??
         refundOf?.categoryId ??
@@ -72,6 +73,7 @@ export function QuickExpenseDialog({
     (m) => !m.archived || m.id === value?.paymentMethodId,
   );
   const usesMethod = ['expense', 'refund'].includes(kind);
+  const usesCurrency = ['expense', 'refund', 'income'].includes(kind);
   const method = usesMethod ? methods.find((m) => m.id === methodId) : undefined;
   const [unlink, setUnlink] = useState(false);
   useEffect(() => {
@@ -116,7 +118,7 @@ export function QuickExpenseDialog({
             {
               id: value?.id,
               kind,
-              amount,
+              ...(usesCurrency ? money : moneyValue({ amount: money.amount })),
               occurredOn: date,
               accountId: method?.accountId ?? accountId,
               toAccountId: kind === 'transfer' ? toAccountId : null,
@@ -132,22 +134,22 @@ export function QuickExpenseDialog({
           if (result) onSaved(result);
         }}
       >
-        <label>
-          금액
-          <input
-            className="amount-input"
-            required
-            inputMode="numeric"
-            pattern="[0-9]+"
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            aria-describedby="amount-unit"
-          />
-        </label>
-        <span id="amount-unit" className="muted">
-          KRW · 원
-        </span>
+        {usesCurrency ? (
+          <CurrencyAmount value={money} onChange={setMoney} date={date} />
+        ) : (
+          <label>
+            금액
+            <input
+              className="amount-input"
+              required
+              inputMode="numeric"
+              pattern="[0-9]+"
+              placeholder="0"
+              value={money.amount}
+              onChange={(e) => setMoney(moneyValue({ amount: e.target.value }))}
+            />
+          </label>
+        )}
         {needsCategory && (
           <fieldset className="category-field">
             <legend>카테고리</legend>

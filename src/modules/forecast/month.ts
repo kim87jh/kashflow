@@ -3,7 +3,7 @@ import { Decimal, sumMoney } from '@/modules/ledger/money';
 import { calculateLedger } from '@/modules/ledger/calculate';
 import { expandSchedule, anchoredDate } from '@/modules/schedules/expand';
 import { projectDebt } from '@/modules/debts/project';
-import { cardBills } from '@/modules/cards/billing';
+import { cardBills, withCardTiming } from '@/modules/cards/billing';
 import type { CashAccount, Category, PaymentMethod, Transaction } from '@/modules/ledger/types';
 import type { StoredSchedule } from '@/modules/schedules/types';
 import type { StoredDebt } from '@/modules/debts/types';
@@ -24,11 +24,14 @@ export function previousMonth(month: string) {
 /** Every schedule occurrence (paid, pending or skipped) due inside the range. */
 export function scheduleItems(source: MonthSource, from: string, to: string): ForecastItem[] {
   const settled = source.transactions.flatMap((t) => (t.occurrence ? [t.occurrence] : []));
-  return (source.schedules ?? []).flatMap((s) =>
-    expandSchedule(s, s.revisions, s.exceptions, settled, {
-      from: s.revisions.reduce((min, r) => (r.firstOn < min ? r.firstOn : min), from),
-      to,
-    }).filter((i) => i.dueOn >= from && i.dueOn <= to),
+  return withCardTiming(
+    (source.schedules ?? []).flatMap((s) =>
+      expandSchedule(s, s.revisions, s.exceptions, settled, {
+        from: s.revisions.reduce((min, r) => (r.firstOn < min ? r.firstOn : min), from),
+        to,
+      }).filter((i) => i.dueOn >= from && i.dueOn <= to),
+    ),
+    source.paymentMethods ?? [],
   );
 }
 export function debtItems(source: MonthSource, today: string): ForecastItem[] {

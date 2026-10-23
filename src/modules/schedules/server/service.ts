@@ -6,7 +6,8 @@ import { getRawData, transactionRecord } from '@/modules/ledger/server/service';
 import { transactionSchema, occurrenceSchema } from '@/modules/ledger/schema';
 import type { OccurrenceRef, TransactionInput, MutationMeta } from '@/modules/ledger/types';
 import type { ScheduleInput, Schedule } from '../types';
-import { scheduleInput, scheduleRecord, storedSchedule } from '../schema';
+import { planChangeSchema, scheduleInput, scheduleRecord, storedSchedule } from '../schema';
+import { derivedKey } from '@/lib/derived-key';
 import { expandSchedule } from '../expand';
 export async function saveScheduleChanges(
   ctx: SessionContext,
@@ -20,6 +21,28 @@ export async function saveScheduleChanges(
     p_exceptions: toJson(parsed.exceptions),
     p_key: meta.key,
     p_expected_version: meta.expectedVersion,
+  });
+  checkDatabaseError(error);
+  const saved = scheduleRecord.parse(data);
+  if (!parsed.planChange) return saved;
+  return changeSchedulePlan(ctx, saved.id, parsed.planChange, {
+    key: derivedKey(meta.key, 'plan'),
+    expectedVersion: saved.version,
+  });
+}
+/** Records an upgrade/downgrade: an optional one-time charge, then the new plan. */
+export async function changeSchedulePlan(
+  ctx: SessionContext,
+  scheduleId: string,
+  input: unknown,
+  meta: MutationMeta,
+): Promise<Schedule> {
+  const change = planChangeSchema.parse(input);
+  const { data, error } = await ctx.supabase.rpc('change_schedule_plan', {
+    p_schedule_id: scheduleId,
+    p_change: toJson(change),
+    p_key: meta.key,
+    p_expected_version: meta.expectedVersion ?? 0,
   });
   checkDatabaseError(error);
   return scheduleRecord.parse(data);

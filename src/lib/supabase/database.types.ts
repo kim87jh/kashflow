@@ -221,6 +221,8 @@ Row:{
 "version":number;
 "created_at":string;
 "updated_at":string;
+"paymentMethodId":string|null;
+"firstDueOn":string|null;
 };
 Insert:{
 "id"?:string;
@@ -234,6 +236,8 @@ Insert:{
 "version"?:number;
 "created_at"?:string;
 "updated_at"?:string;
+"paymentMethodId"?:string|null;
+"firstDueOn"?:string|null;
 };
 Update:{
 "id"?:string;
@@ -247,6 +251,8 @@ Update:{
 "version"?:number;
 "created_at"?:string;
 "updated_at"?:string;
+"paymentMethodId"?:string|null;
+"firstDueOn"?:string|null;
 };
 Relationships:[];
 };
@@ -513,6 +519,7 @@ Row:{
 "accountId":string;
 "toAccountId":string|null;
 "categoryId":string|null;
+"paymentMethodId":string|null;
 };
 Insert:{
 "user_id":string;
@@ -524,6 +531,7 @@ Insert:{
 "accountId":string;
 "toAccountId"?:string|null;
 "categoryId"?:string|null;
+"paymentMethodId"?:string|null;
 };
 Update:{
 "user_id"?:string;
@@ -535,6 +543,7 @@ Update:{
 "accountId"?:string;
 "toAccountId"?:string|null;
 "categoryId"?:string|null;
+"paymentMethodId"?:string|null;
 };
 Relationships:[];
 };
@@ -555,6 +564,11 @@ Row:{
 "accountId":string;
 "toAccountId":string|null;
 "categoryId":string|null;
+"paymentMethodId":string|null;
+"currency":string|null;
+"foreignAmount":string|null;
+"fxRate":string|null;
+"fxRateOn":string|null;
 };
 Insert:{
 "id"?:string;
@@ -572,6 +586,11 @@ Insert:{
 "accountId":string;
 "toAccountId"?:string|null;
 "categoryId"?:string|null;
+"paymentMethodId"?:string|null;
+"currency"?:string|null;
+"foreignAmount"?:string|null;
+"fxRate"?:string|null;
+"fxRateOn"?:string|null;
 };
 Update:{
 "id"?:string;
@@ -589,6 +608,11 @@ Update:{
 "accountId"?:string;
 "toAccountId"?:string|null;
 "categoryId"?:string|null;
+"paymentMethodId"?:string|null;
+"currency"?:string|null;
+"foreignAmount"?:string|null;
+"fxRate"?:string|null;
+"fxRateOn"?:string|null;
 };
 Relationships:[];
 };
@@ -604,6 +628,7 @@ Row:{
 "version":number;
 "created_at":string;
 "updated_at":string;
+"paymentMethodId":string|null;
 };
 Insert:{
 "id"?:string;
@@ -616,6 +641,7 @@ Insert:{
 "version"?:number;
 "created_at"?:string;
 "updated_at"?:string;
+"paymentMethodId"?:string|null;
 };
 Update:{
 "id"?:string;
@@ -628,6 +654,7 @@ Update:{
 "version"?:number;
 "created_at"?:string;
 "updated_at"?:string;
+"paymentMethodId"?:string|null;
 };
 Relationships:[];
 };
@@ -649,6 +676,10 @@ Row:{
 "created_at":string;
 "updated_at":string;
 "paymentMethodId":string|null;
+"currency":string|null;
+"foreignAmount":string|null;
+"fxRate":string|null;
+"fxRateOn":string|null;
 };
 Insert:{
 "id"?:string;
@@ -667,6 +698,10 @@ Insert:{
 "created_at"?:string;
 "updated_at"?:string;
 "paymentMethodId"?:string|null;
+"currency"?:string|null;
+"foreignAmount"?:string|null;
+"fxRate"?:string|null;
+"fxRateOn"?:string|null;
 };
 Update:{
 "id"?:string;
@@ -685,6 +720,10 @@ Update:{
 "created_at"?:string;
 "updated_at"?:string;
 "paymentMethodId"?:string|null;
+"currency"?:string|null;
+"foreignAmount"?:string|null;
+"fxRate"?:string|null;
+"fxRateOn"?:string|null;
 };
 Relationships:[];
 };
@@ -779,6 +818,7 @@ Update:{
 Relationships:[];
 };
 };Views:Record<string,never>;Functions:{
+"change_schedule_plan":{Args:{"p_schedule_id":string;"p_change":Json;"p_key":string;"p_expected_version":number};Returns:Json};
 "delete_debt":{Args:{"p_id":string;"p_key":string;"p_expected_version":number};Returns:Json};
 "delete_entity":{Args:{"p_entity":string;"p_id":string;"p_key":string;"p_expected_version":number};Returns:Json};
 "delete_holding":{Args:{"p_id":string;"p_key":string;"p_expected_version":number};Returns:Json};

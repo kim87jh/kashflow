@@ -11,6 +11,7 @@ import { DebtForm } from './debt-form';
 import { PaymentForm } from './payment-form';
 import { debtSummary } from '@/modules/forecast/summaries';
 import { CategoryBreakdown } from '@/components/category-breakdown';
+import { installmentProgress } from '../history';
 const statusLabels: Record<DebtProjection['status'], string> = {
   paid: '완납',
   amortizing: '상환 진행 중',
@@ -138,6 +139,48 @@ export function DebtPage() {
                 <span>원금 기준일</span>
                 <strong>{debt.basisOn}</strong>
               </div>
+              {(() => {
+                const total = ['amortizing', 'paid'].includes(p.status)
+                  ? debt.payments.filter((x) => x.kind === 'regular').length + p.schedule.length
+                  : null;
+                const progress = installmentProgress(debt, debt.terms, data!.today, total);
+                const card = data?.paymentMethods?.find((m) => m.id === debt.paymentMethodId);
+                const account = data?.accounts.find((a) => a.id === debt.accountId)?.name;
+                const unpaid = p.items.filter((i) => i.dueOn <= data!.today).length;
+                return (
+                  <>
+                    <div className="metric-row">
+                      <span>현재 회차</span>
+                      <strong data-testid="debt-current-installment">
+                        {progress.passed ? `${progress.passed}회차까지 지남` : '첫 상환 전'}
+                        {total !== null ? ` / 총 ${total}회차` : ''}
+                      </strong>
+                    </div>
+                    {progress.nextOn && (
+                      <div className="metric-row">
+                        <span>다음 상환</span>
+                        <strong>
+                          {progress.nextNo}회차 · {progress.nextOn}
+                        </strong>
+                      </div>
+                    )}
+                    <div className="metric-row">
+                      <span>상환 방법</span>
+                      <strong>
+                        {card
+                          ? `신용카드 할부 · ${card.name} (${account} 출금)`
+                          : `${account ?? '계좌'}에서 상환`}
+                      </strong>
+                    </div>
+                    {unpaid > 0 && (
+                      <p className="notice warning">
+                        지난 상환일 중 미납 {unpaid}회차가 있어요. 냈다면 ‘부채 수정’의 지난 회차
+                        표에서 지불 완료로 바꿔 주세요.
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
               {p.outstanding === '0' && p.status !== 'paid' && (
                 <p className="notice">원금은 상환했어요. 남은 이자 납부를 확인해 주세요.</p>
               )}

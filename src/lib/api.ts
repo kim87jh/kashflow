@@ -17,8 +17,22 @@ export function checkDatabaseError(error: { message: string; code?: string } | n
       409,
     );
   if (m.includes('NOT_FOUND')) throw new DomainError('NOT_FOUND', '항목을 찾을 수 없습니다.', 404);
+  if (m.includes('PLAN_CHANGE_AFTER_PAYMENT'))
+    throw new DomainError(
+      'PLAN_CHANGE_AFTER_PAYMENT',
+      '변경일 이후에 이미 결제 완료한 회차가 있어요. 그 결제를 먼저 취소하거나 변경일을 뒤로 옮겨 주세요.',
+      422,
+    );
+  if (m.includes('INVALID_PLAN_CHANGE'))
+    throw new DomainError('INVALID_PLAN_CHANGE', '요금제 변경 내용을 확인해 주세요.', 422);
+  if (m.includes('INVALID_CURRENCY'))
+    throw new DomainError('INVALID_CURRENCY', '외화 금액은 지출·환불·수입에만 쓸 수 있어요.', 422);
   if (m.includes('INVALID_PAYMENT_METHOD'))
-    throw new DomainError('INVALID_PAYMENT_METHOD', '결제수단과 연결 계좌를 확인해 주세요.', 422);
+    throw new DomainError(
+      'INVALID_PAYMENT_METHOD',
+      '결제수단(카드)과 연결 계좌를 확인해 주세요.',
+      422,
+    );
   if (error.code === '42501' || error.code === '23503')
     throw new DomainError('FORBIDDEN', '연결할 수 없는 계좌 또는 항목입니다.', 403);
   if (m.includes('OVERPAYMENT'))

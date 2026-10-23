@@ -9,8 +9,21 @@ import { formatKrw, sumMoney } from '@/modules/ledger/money';
 import type { ForecastItem } from '@/modules/forecast/types';
 import type { OccurrenceRef, TransactionInput } from '@/modules/ledger/types';
 import type { StoredSchedule } from '../types';
-import { expandSchedule, monthlyEquivalent, anchoredDate, scheduleContextOn } from '../expand';
+import {
+  expandSchedule,
+  monthlyEquivalent,
+  anchoredDate,
+  scheduleContextOn,
+  currentPlan,
+  revisionOn,
+} from '../expand';
 import { ScheduleForm } from './schedule-form';
+import { PlanChangeDialog } from './plan-change';
+import { withCardTiming } from '@/modules/cards/billing';
+import { methodKindLabels } from '@/modules/ledger/ui/quick-expense-dialog';
+import { formatForeign } from '@/modules/fx/currency';
+import { CurrencyAmount, moneyValue, type MoneyValue } from '@/modules/fx/ui/currency-amount';
+import type { PaymentMethod } from '@/modules/ledger/types';
 import { subscriptionSummary } from '@/modules/forecast/summaries';
 import { CategoryBreakdown } from '@/components/category-breakdown';
 export function ScheduleList() {
@@ -18,25 +31,30 @@ export function ScheduleList() {
     [editing, setEditing] = useState<StoredSchedule | null | undefined>(),
     [pay, setPay] = useState<ForecastItem | null>(null),
     [exception, setException] = useState<ForecastItem | null>(null),
+    [planFor, setPlanFor] = useState<StoredSchedule | null>(null),
     [month, setMonth] = useState('');
   const schedules = (data?.schedules ?? []) as StoredSchedule[],
     today = data?.today ?? '',
     selected = month || today.slice(0, 7);
+  const methods = useMemo(() => data?.paymentMethods ?? [], [data]);
   const all = useMemo(
     () =>
-      schedules.flatMap((s) =>
-        expandSchedule(
-          s,
-          s.revisions,
-          s.exceptions,
-          data?.transactions.flatMap((t) => (t.occurrence ? [t.occurrence] : [])) ?? [],
-          {
-            from: s.revisions.reduce((min, r) => (r.firstOn < min ? r.firstOn : min), today),
-            to: today ? anchoredDate(today, 18, 'month') : '',
-          },
+      withCardTiming(
+        schedules.flatMap((s) =>
+          expandSchedule(
+            s,
+            s.revisions,
+            s.exceptions,
+            data?.transactions.flatMap((t) => (t.occurrence ? [t.occurrence] : [])) ?? [],
+            {
+              from: s.revisions.reduce((min, r) => (r.firstOn < min ? r.firstOn : min), today),
+              to: today ? anchoredDate(today, 18, 'month') : '',
+            },
+          ),
         ),
+        methods,
       ),
-    [schedules, data, today],
+    [schedules, data, today, methods],
   );
   const rows = all.filter((i) => i.dueOn.startsWith(selected));
   const total = sumMoney(
@@ -124,24 +142,41 @@ export function ScheduleList() {
       )}
       <div className="grid-equal section-gap">
         {schedules.map((s) => {
-          const current =
-              s.revisions.filter((r) => r.effectiveFrom <= today).at(-1) ?? s.revisions.at(-1),
+          const current = currentPlan(s.revisions, today),
             next = all.find(
               (i) => i.ref.sourceId === s.id && i.state === 'pending' && i.dueOn >= today,
-            );
+            ),
+            context = scheduleContextOn(s, s.revisions, today),
+            method = methods.find((m) => m.id === context.paymentMethodId);
           const equivalent = current ? monthlyEquivalent(current.amount, current.interval) : null;
+          const plannable =
+            current &&
+            current.interval !== 'once' &&
+            (context.kind === 'subscription' || context.kind === 'expense');
           return (
             <section className="card debt-card" data-testid="schedule-card" key={s.id}>
               <div className="row between">
                 <span className="item-icon">
                   <CalendarDays size={18} />
                 </span>
-                <button className="text-action" onClick={() => setEditing(s)}>
-                  일정 수정
-                </button>
+                <div className="row">
+                  {plannable && (
+                    <button className="text-action" onClick={() => setPlanFor(s)}>
+                      요금제 변경
+                    </button>
+                  )}
+                  <button className="text-action" onClick={() => setEditing(s)}>
+                    일정 수정
+                  </button>
+                </div>
               </div>
               <h2 className="section-gap">{s.name}</h2>
               <div className="debt-value">{current ? formatKrw(current.amount) : '—'}</div>
+              {current?.currency && current.foreignAmount && (
+                <div className="item-meta">
+                  {formatForeign(current.currency, current.foreignAmount)} · 원화는 예상 금액
+                </div>
+              )}
               <div className="metric-row">
                 <span>
                   {current?.interval === 'year'
@@ -163,8 +198,19 @@ export function ScheduleList() {
                 <div className="metric-row">월 환산 {formatKrw(equivalent)}</div>
               )}
               <div className="metric-row">
+                <span>{context.kind === 'income' ? '입금 계좌' : '결제 수단'}</span>
+                <strong>
+                  {context.kind === 'income'
+                    ? (data?.accounts.find((a) => a.id === context.accountId)?.name ?? '—')
+                    : methodText(method, data?.accounts, context.accountId)}
+                </strong>
+              </div>
+              <div className="metric-row">
                 <span>다음 결제</span>
-                <strong>{next?.dueOn ?? '예정 없음'}</strong>
+                <strong>
+                  {next?.dueOn ?? '예정 없음'}
+                  {next?.cashOn && next.cashOn !== next.dueOn ? ` · 출금 ${next.cashOn}` : ''}
+                </strong>
               </div>
             </section>
           );
@@ -202,6 +248,7 @@ export function ScheduleList() {
               item={i}
               name={schedules.find((s) => s.id === i.ref.sourceId)?.name ?? ''}
               today={today}
+              methods={methods}
               onPay={() => setPay(i)}
               onException={() => setException(i)}
             />
@@ -222,6 +269,7 @@ export function ScheduleList() {
                 item={i}
                 name={schedules.find((s) => s.id === i.ref.sourceId)?.name ?? ''}
                 today={today}
+                methods={methods}
                 onPay={() => setPay(i)}
                 onException={() => setException(i)}
               />
@@ -238,6 +286,7 @@ export function ScheduleList() {
           onClose={() => setPay(null)}
         />
       )}{' '}
+      {planFor && <PlanChangeDialog schedule={planFor} onClose={() => setPlanFor(null)} />}
       {exception && (
         <ExceptionForm
           item={exception}
@@ -248,19 +297,33 @@ export function ScheduleList() {
     </div>
   );
 }
+function methodText(
+  method: PaymentMethod | undefined,
+  accounts: { id: string; name: string }[] | undefined,
+  accountId: string,
+) {
+  const account = accounts?.find((a) => a.id === accountId)?.name ?? '계좌';
+  if (!method) return `${account} · 직접 결제`;
+  return method.kind === 'credit'
+    ? `${methodKindLabels.credit} ${method.name} · ${method.payDay}일 ${account} 출금`
+    : `${methodKindLabels[method.kind]} ${method.name} · ${account}`;
+}
 function OccurrenceRow({
   item,
   name,
   today,
+  methods,
   onPay,
   onException,
 }: {
   item: ForecastItem;
   name: string;
   today: string;
+  methods: PaymentMethod[];
   onPay: () => void;
   onException: () => void;
 }) {
+  const method = methods.find((m) => m.id === item.paymentMethodId);
   return (
     <div className="list-row">
       <div>
@@ -275,10 +338,15 @@ function OccurrenceRow({
               : item.dueOn < today
                 ? '미결제'
                 : '예정'}
+          {method ? ` · ${methodKindLabels[method.kind]} ${method.name}` : ''}
+          {item.cashOn && item.cashOn !== item.dueOn ? ` · 통장 출금 ${item.cashOn}` : ''}
         </div>
       </div>
       <div>
         <div className="item-amount">{formatKrw(item.amount)}</div>
+        {item.currency && item.foreignAmount && (
+          <div className="item-meta">{formatForeign(item.currency, item.foreignAmount)}</div>
+        )}
         {item.state !== 'paid' && (
           <div className="row">
             <button className="text-action" onClick={onException}>
@@ -306,11 +374,28 @@ function PaymentForm({
 }) {
   const { data, refresh } = useWorkspace(),
     { run, busy, error } = useMutation();
-  const [amount, setAmount] = useState(item.amount),
-    [date, setDate] = useState(data?.today ?? ''),
-    [existing, setExisting] = useState('');
   const context = scheduleContextOn(schedule, schedule.revisions, item.ref.scheduledOn);
+  const revision = revisionOn(schedule.revisions, item.ref.scheduledOn);
   const kind = context.kind === 'subscription' ? 'expense' : context.kind;
+  const usesCurrency = ['expense', 'refund', 'income'].includes(kind);
+  const [money, setMoney] = useState<MoneyValue>(() =>
+    moneyValue(
+      usesCurrency && item.currency
+        ? { amount: '', currency: item.currency, foreignAmount: item.foreignAmount }
+        : { amount: item.amount },
+    ),
+  );
+  const cards = (data?.paymentMethods ?? []).filter(
+    (m) => m.kind !== 'cash' && (!m.archived || m.id === context.paymentMethodId),
+  );
+  const [date, setDate] = useState(data?.today ?? ''),
+    [existing, setExisting] = useState(''),
+    [methodId, setMethodId] = useState(
+      kind === 'expense' && cards.some((m) => m.id === context.paymentMethodId && !m.archived)
+        ? (context.paymentMethodId ?? '')
+        : '',
+    );
+  const method = kind === 'expense' ? cards.find((m) => m.id === methodId) : undefined;
   const eligible = data?.transactions.filter((t) => t.kind === kind && !t.occurrence) ?? [],
     selected = eligible.find((t) => t.id === existing);
   return (
@@ -323,11 +408,12 @@ function PaymentForm({
             ? { ...selected, occurrence: item.ref as OccurrenceRef }
             : {
                 kind,
-                amount,
+                ...(usesCurrency ? money : moneyValue({ amount: money.amount })),
                 occurredOn: date,
-                accountId: context.accountId,
+                accountId: method?.accountId ?? context.accountId,
                 toAccountId: context.toAccountId,
                 categoryId: context.categoryId,
+                paymentMethodId: method?.id ?? null,
                 memo: schedule.name,
                 refundOfId: null,
                 refundReason: null,
@@ -343,6 +429,9 @@ function PaymentForm({
       >
         <p className="muted">
           {schedule.name} · 원래 예정일 {item.ref.scheduledOn}
+          {revision?.currency && revision.foreignAmount
+            ? ` · ${formatForeign(revision.currency, revision.foreignAmount)}`
+            : ''}
         </p>
         <label>
           실제 결제 거래
@@ -356,17 +445,7 @@ function PaymentForm({
           </select>
         </label>
         {!selected && (
-          <div className="form-grid">
-            <label>
-              실제 결제 금액
-              <input
-                required
-                inputMode="numeric"
-                pattern="[0-9]+"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </label>
+          <>
             <label>
               실제 결제일
               <input
@@ -377,7 +456,44 @@ function PaymentForm({
                 onChange={(e) => setDate(e.target.value)}
               />
             </label>
-          </div>
+            {usesCurrency ? (
+              <CurrencyAmount
+                label="실제 결제 금액"
+                value={money}
+                onChange={setMoney}
+                date={date}
+              />
+            ) : (
+              <label>
+                실제 결제 금액
+                <input
+                  required
+                  inputMode="numeric"
+                  pattern="[0-9]+"
+                  value={money.amount}
+                  onChange={(e) => setMoney(moneyValue({ amount: e.target.value }))}
+                />
+              </label>
+            )}
+            {kind === 'expense' && cards.length > 0 && (
+              <label>
+                결제 수단
+                <select value={methodId} onChange={(e) => setMethodId(e.target.value)}>
+                  <option value="">계좌에서 직접 · 자동이체</option>
+                  {cards
+                    .filter((m) => !m.archived)
+                    .map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {methodKindLabels[m.kind]} · {m.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            {method?.kind === 'credit' && (
+              <p className="item-meta">지출은 {date}에 잡히고, 통장에서는 카드 결제일에 빠져요.</p>
+            )}
+          </>
         )}
         <p className="notice">
           회차를 결제 완료로 처리합니다. 실제 청구액이 다르면 수정해 주세요. 부분 납부는 지원하지

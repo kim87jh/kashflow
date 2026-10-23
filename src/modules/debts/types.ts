@@ -8,6 +8,10 @@ export type Debt = {
   basisOn: LocalDate;
   accountId: string;
   categoryId: string;
+  /** Credit card an installment purchase is billed to; its account is `accountId`. */
+  paymentMethodId?: string | null;
+  /** First installment date when it is not the first pay day after `basisOn` (card statements). */
+  firstDueOn?: LocalDate | null;
   version: number;
 };
 export type DebtTerms = {

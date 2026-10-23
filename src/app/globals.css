@@ -2171,3 +2171,98 @@ tr:last-child td {
     grid-template-columns: 1fr;
   }
 }
+
+/* Foreign currency amounts */
+.currency-amount {
+  display: grid;
+  gap: 10px;
+}
+.currency-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: 10px;
+  align-items: end;
+}
+.fx-box {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  background: #fafcfb;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.fx-rate-line {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+}
+.plan-change {
+  border-left: 3px solid var(--mint);
+  padding-left: 14px;
+}
+.align-end {
+  align-self: end;
+  margin: 0 0 10px;
+}
+
+/* Debt installments */
+.installment-progress strong {
+  color: var(--green);
+}
+.history-block {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.history-block h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.history-table td,
+.history-table th {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.history-table tr.unpaid td {
+  background: #fff8f6;
+}
+.amount-button {
+  border: 1px dashed #c9d6cf;
+  border-radius: 7px;
+  background: #fff;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+.amount-button:hover {
+  border-color: var(--green);
+}
+.history-amount {
+  width: 110px;
+  padding: 5px 8px;
+  text-align: right;
+}
+.status-toggle {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.status-toggle.paid {
+  background: var(--mint);
+  color: var(--green);
+}
+.status-toggle.unpaid {
+  background: #fff0ed;
+  color: var(--red);
+  border-color: #f0d3cd;
+}
+@media (max-width: 720px) {
+  .currency-row {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+}

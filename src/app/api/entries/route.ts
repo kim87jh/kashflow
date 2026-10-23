@@ -37,6 +37,7 @@ export async function POST(request: Request) {
             accountId: input.accountId,
             toAccountId: input.toAccountId,
             categoryId: input.categoryId,
+            paymentMethodId: input.kind === 'expense' ? input.paymentMethodId : null,
           },
           revision: {
             effectiveFrom: input.occurredOn,
@@ -44,6 +45,10 @@ export async function POST(request: Request) {
             amount: input.amount,
             interval: 'once',
             status: 'active',
+            currency: input.currency,
+            foreignAmount: input.foreignAmount,
+            fxRate: input.fxRate,
+            fxRateOn: input.fxRateOn,
           },
           exceptions: [],
         },

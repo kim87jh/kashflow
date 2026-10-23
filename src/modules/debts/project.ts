@@ -40,6 +40,7 @@ export function projectDebt(
       const due = first.slice(0, 8) + String(Math.min(last, term.payDay)).padStart(2, '0');
       if (
         due >= debt.basisOn &&
+        (!debt.firstDueOn || due >= debt.firstDueOn) &&
         due >= term.effectiveFrom &&
         (!revisions[index + 1] || due < revisions[index + 1].effectiveFrom)
       )

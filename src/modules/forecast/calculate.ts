@@ -46,16 +46,20 @@ export function buildForecast(input: ForecastInput): ForecastSummary {
       expectedExpenseKrw: new Decimal(actual).plus(planned).toFixed(0),
     };
   }
+  // Cash moves on `cashOn` (a credit card's bill date) when it differs from the due date.
+  const cashOn = (i: ForecastItem) => i.cashOn ?? i.dueOn;
   const overdueOutKrw = sumMoney(
-    items.filter((i) => i.dueOn < input.today && i.direction === 'out').map((i) => i.amount),
+    items
+      .filter((i) => i.dueOn < input.today && cashOn(i) <= end && i.direction === 'out')
+      .map((i) => i.amount),
   );
   const futureIn = sumMoney(
     items
-      .filter((i) => i.dueOn >= input.today && i.dueOn <= end && i.direction === 'in')
+      .filter((i) => cashOn(i) >= input.today && cashOn(i) <= end && i.direction === 'in')
       .map((i) => i.amount),
   );
   const remainingOut = sumMoney(
-    items.filter((i) => i.dueOn <= end && i.direction === 'out').map((i) => i.amount),
+    items.filter((i) => cashOn(i) <= end && i.direction === 'out').map((i) => i.amount),
   );
   return {
     currentMonth: expenses(month),

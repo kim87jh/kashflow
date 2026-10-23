@@ -56,6 +56,11 @@ export interface Transaction {
   refundReason: string | null;
   occurrence: OccurrenceRef | null;
   paymentMethodId?: string | null;
+  /** Original currency when paid in USD/JPY/EUR; `amount` is always the KRW charged. */
+  currency?: 'USD' | 'JPY' | 'EUR' | null;
+  foreignAmount?: string | null;
+  fxRate?: string | null;
+  fxRateOn?: LocalDate | null;
   version: number;
 }
 export type TransactionInput = Omit<Transaction, 'id' | 'version'> & { id?: string };

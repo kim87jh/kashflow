@@ -18,6 +18,7 @@ import { AccountForm } from './account-form';
 import { CategoryForm, pendingDeleted } from './category-form';
 import { CategorySettings } from './category-settings';
 import { QuickExpenseDialog, kindLabels, methodKindLabels } from './quick-expense-dialog';
+import { formatForeign } from '@/modules/fx/currency';
 import { useMutation } from '@/lib/client-request';
 export function LedgerStats({ month }: { month: string }) {
   const { snapshot } = useLedger(month);
@@ -209,6 +210,9 @@ export function LedgerPage() {
                     className={`amount ${t.kind === 'income' || t.kind === 'refund' ? 'positive' : ''}`}
                   >
                     {formatKrw(t.amount)}
+                    {t.currency && t.foreignAmount && (
+                      <div className="item-meta">{formatForeign(t.currency, t.foreignAmount)}</div>
+                    )}
                   </td>
                   <td>
                     <div className="row">

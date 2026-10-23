@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { validDate } from './dates';
+import { checkFxPair, fxFields } from '@/modules/fx/currency';
 export const idSchema = z.uuid();
 export const moneySchema = z
   .string()
@@ -40,14 +41,18 @@ export const transactionSchema = z
     refundReason: z.string().max(500).nullable().default(null),
     occurrence: occurrenceSchema.nullable().default(null),
     paymentMethodId: idSchema.nullable().default(null),
+    ...fxFields,
   })
   .superRefine((v, c) => {
+    checkFxPair(v, c);
+    if (v.currency && !['expense', 'refund', 'income'].includes(v.kind))
+      c.addIssue({ code: 'custom', message: '외화 금액은 지출·환불·수입에만 쓸 수 있어요.' });
     if (v.kind === 'transfer' && (!v.toAccountId || v.toAccountId === v.accountId))
       c.addIssue({ code: 'custom', message: '서로 다른 출금·입금 계좌를 선택해 주세요.' });
     if (['income', 'expense', 'refund', 'debt_payment'].includes(v.kind) && !v.categoryId)
       c.addIssue({ code: 'custom', message: '카테고리를 선택해 주세요.' });
-    if (v.paymentMethodId && !['expense', 'refund'].includes(v.kind))
-      c.addIssue({ code: 'custom', message: '결제수단은 지출과 환불에만 지정할 수 있어요.' });
+    if (v.paymentMethodId && !['expense', 'refund', 'debt_payment'].includes(v.kind))
+      c.addIssue({ code: 'custom', message: '결제수단은 지출·환불·상환에만 지정할 수 있어요.' });
   });
 export const accountSchema = z.object({
   id: idSchema.optional(),
