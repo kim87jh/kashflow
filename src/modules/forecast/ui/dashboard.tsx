@@ -133,7 +133,7 @@ export function Dashboard() {
           <div className="stat-value" data-testid="next-month-expense">
             {formatKrw(forecast.nextMonth.expectedExpenseKrw)}
           </div>
-          <div className="stat-foot">구독 · 정기 지출 · 상환 예정</div>
+          <div className="stat-foot">정기 지출 · 상환 예정</div>
         </section>
         <section className="card stat">
           <div className="stat-label">
@@ -166,8 +166,7 @@ export function Dashboard() {
           </div>
           <p className="living-formula">
             월 수입 {formatKrw(living.incomeKrw)} − 부채 · 할부 상환{' '}
-            {formatKrw(living.fixed.debtKrw)} − 구독 · 정기 지출{' '}
-            {formatKrw(living.fixed.scheduleKrw)}
+            {formatKrw(living.fixed.debtKrw)} − 정기 지출 {formatKrw(living.fixed.scheduleKrw)}
           </p>
         </div>
         <div className="living-check">
@@ -400,7 +399,7 @@ export function Dashboard() {
                           : isCard
                             ? '신용카드 대금'
                             : item.kind === 'subscription'
-                              ? '구독'
+                              ? '정기 지출'
                               : '예정 거래'}
                       </div>
                     </td>
@@ -431,7 +430,7 @@ export function Dashboard() {
           {!items.length && (
             <div className="empty">
               <h2>다가오는 일정이 없어요</h2>
-              <p>구독과 정기 지출을 등록하면 다음 달까지 미리 볼 수 있어요.</p>
+              <p>정기 지출을 등록하면 다음 달까지 미리 볼 수 있어요.</p>
               <Link className="button secondary" href="/subscriptions">
                 정기 납부 등록하기
               </Link>

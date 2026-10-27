@@ -7,10 +7,8 @@ import { methodKindLabels } from '@/modules/ledger/ui/quick-expense-dialog';
 import { cashDate } from '@/modules/cards/billing';
 import { CurrencyAmount, moneyValue, type MoneyValue } from '@/modules/fx/ui/currency-amount';
 import { currentPlan, revisionContext } from '../expand';
-import type { StoredSchedule, ScheduleRevision, Schedule } from '../types';
+import type { StoredSchedule, ScheduleRevision } from '../types';
 import { PlanChangeFields, emptyPlanDraft, planPayload } from './plan-change';
-type Kind = Extract<Schedule['kind'], 'subscription' | 'expense'>;
-const kindLabels: Record<Kind, string> = { subscription: '구독', expense: '정기 지출' };
 const statusDateLabels = {
   active: '재개일',
   paused: '일시 정지일',
@@ -24,7 +22,6 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
     last = value ? currentPlan(value.revisions, today) : undefined,
     context = value ? revisionContext(value, value.revisions.at(-1)) : null;
   const [name, setName] = useState(value?.name ?? ''),
-    [kind, setKind] = useState<Kind>(context?.kind === 'expense' ? 'expense' : 'subscription'),
     [money, setMoney] = useState<MoneyValue>(() => moneyValue(last)),
     [interval, setInterval] = useState<ScheduleRevision['interval']>(
       last?.interval === 'year' ? 'year' : (last?.interval ?? 'month'),
@@ -65,7 +62,6 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
       (money.foreignAmount ?? null) !== (last.foreignAmount ?? null) ||
       interval !== last.interval ||
       first !== last.firstOn ||
-      kind !== context.kind ||
       accountId !== context.accountId ||
       category !== (context.categoryId ?? '') ||
       (method?.id ?? null) !== (context.paymentMethodId ?? null));
@@ -83,7 +79,8 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
               schedule: {
                 id: value?.id,
                 name,
-                kind,
+                // 구독 is part of 정기 지출; older records keep the kind they were saved with.
+                kind: context?.kind === 'subscription' ? 'subscription' : 'expense',
                 accountId,
                 categoryId: category,
                 toAccountId: null,
@@ -124,23 +121,8 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
             placeholder="예: 넷플릭스, 관리비, 보험료"
           />
         </label>
-        <div className="segmented wide" role="radiogroup" aria-label="거래 종류">
-          {(Object.keys(kindLabels) as Kind[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              className={kind === k ? 'active' : ''}
-              onClick={() => setKind(k)}
-            >
-              {kindLabels[k]}
-            </button>
-          ))}
-        </div>
         <p className="item-meta">
-          구독은 서비스 이용료(넷플릭스, 클라우드 등), 정기 지출은 관리비·보험료·학원비처럼 매번
-          나가는 고정비예요.
+          넷플릭스 같은 구독, 관리비 · 보험료처럼 매월 · 매년 나가는 돈을 모두 여기서 관리해요.
         </p>
         <CurrencyAmount
           label="청구 금액"
@@ -259,7 +241,7 @@ export function ScheduleForm({ value, onClose }: { value?: StoredSchedule; onClo
                   if (e.target.checked) setPlan(emptyPlanDraft(today, money.currency));
                 }}
               />
-              중간에 요금제를 바꿨어요 (업그레이드 · 연 구독 → 월 구독 등)
+              중간에 요금제를 바꿨어요 (업그레이드 · 연 결제 → 월 결제 등)
             </label>
             {changed && (
               <PlanChangeFields draft={plan} onChange={setPlan} previous={draftRevision} />

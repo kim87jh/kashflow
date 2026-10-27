@@ -69,7 +69,7 @@ export const scheduleInput = z
       c.addIssue({ code: 'custom', message: '첫 결제 조건을 입력해 주세요.' });
     if (v.revision) checkFxPair(v.revision, c);
     if (v.schedule.paymentMethodId && !['subscription', 'expense'].includes(v.schedule.kind))
-      c.addIssue({ code: 'custom', message: '카드 결제는 구독과 정기 지출에만 지정할 수 있어요.' });
+      c.addIssue({ code: 'custom', message: '카드 결제는 정기 지출에만 지정할 수 있어요.' });
   });
 export const scheduleRecord = scheduleSchema.extend({
   id: idSchema,

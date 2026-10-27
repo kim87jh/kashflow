@@ -24,7 +24,7 @@ import { methodKindLabels } from '@/modules/ledger/ui/quick-expense-dialog';
 import { formatForeign } from '@/modules/fx/currency';
 import { CurrencyAmount, moneyValue, type MoneyValue } from '@/modules/fx/ui/currency-amount';
 import type { PaymentMethod } from '@/modules/ledger/types';
-import { subscriptionSummary } from '@/modules/forecast/summaries';
+import { recurringSummary } from '@/modules/forecast/summaries';
 import { CategoryBreakdown } from '@/components/category-breakdown';
 export function ScheduleList() {
   const { data, error } = useWorkspace(),
@@ -70,7 +70,7 @@ export function ScheduleList() {
     rows.filter((i) => i.state === 'pending' && i.direction === 'out').map((i) => i.amount),
   );
   const overdue = outflows.filter((i) => i.state === 'pending' && i.dueOn < today);
-  const summary = useMemo(() => subscriptionSummary(schedules, today), [schedules, today]);
+  const summary = useMemo(() => recurringSummary(schedules, today), [schedules, today]);
   return (
     <div className="page">
       <div className="page-heading">
@@ -89,59 +89,28 @@ export function ScheduleList() {
         </p>
       )}
       {schedules.length > 0 && (
-        <>
-          <div className="stat-grid">
-            <section className="card stat highlight">
-              <div className="stat-label">전체 구독</div>
-              <div className="stat-value" data-testid="subscription-count">
-                {summary.subscriptionCount}
-                <small>개</small>
-              </div>
-              <div className="stat-foot">활성 중인 월·연 구독</div>
-            </section>
-            <section className="card stat">
-              <div className="stat-label">전체 구독 비용</div>
-              <div className="stat-value" data-testid="subscription-cost">
-                {formatKrw(summary.subscriptionMonthlyKrw)}
-              </div>
-              <div className="stat-foot">
-                월 환산 · 연 {formatKrw(String(BigInt(summary.subscriptionMonthlyKrw) * 12n))}
-              </div>
-            </section>
-            <section className="card stat">
-              <div className="stat-label">정기 지출</div>
-              <div className="stat-value">
-                {summary.recurringCount}
-                <small>개</small>
-              </div>
-              <div className="stat-foot">월 환산 {formatKrw(summary.recurringMonthlyKrw)}</div>
-            </section>
-            <section className="card stat">
-              <div className="stat-label">구독 + 정기 지출</div>
-              <div className="stat-value">
-                {formatKrw(
-                  String(
-                    BigInt(summary.subscriptionMonthlyKrw) + BigInt(summary.recurringMonthlyKrw),
-                  ),
-                )}
-              </div>
-              <div className="stat-foot">매달 나가는 고정 비용</div>
-            </section>
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h2>카테고리별 정기 지출</h2>
+              <p className="item-meta">활성 정기 지출의 월 환산 비용 · 연 결제는 ÷ 12</p>
+            </div>
           </div>
-          {summary.byCategory.length > 0 && (
-            <section className="card">
-              <div className="card-head">
-                <div>
-                  <h2>카테고리별 구독 · 정기 지출</h2>
-                  <p className="item-meta">활성 일정의 월 환산 비용</p>
-                </div>
-              </div>
-              <div className="card-body">
-                <CategoryBreakdown rows={summary.byCategory} categories={data?.categories ?? []} />
-              </div>
-            </section>
-          )}
-        </>
+          <div className="card-body">
+            <div className="recurring-total" data-testid="recurring-total">
+              <span>
+                전체 <strong>{summary.count}</strong>건
+              </span>
+              <span>
+                월 <strong>{formatKrw(summary.monthlyKrw)}</strong>
+              </span>
+              <span className="muted">연 {formatKrw(summary.yearlyKrw)}</span>
+            </div>
+            {summary.byCategory.length > 0 && (
+              <CategoryBreakdown rows={summary.byCategory} categories={data?.categories ?? []} />
+            )}
+          </div>
+        </section>
       )}
       {!data?.accounts.length && (
         <div className="notice">
@@ -237,6 +206,30 @@ export function ScheduleList() {
                   {next?.cashOn && next.cashOn !== next.dueOn ? ` · 출금 ${next.cashOn}` : ''}
                 </strong>
               </div>
+              {(s.planChanges?.length ?? 0) > 0 && (
+                <details className="inline-details plan-history">
+                  <summary>요금제 변경 내역 · {s.planChanges!.length}건</summary>
+                  <ol>
+                    {s.planChanges!.toReversed().map((c) => (
+                      <li key={c.id}>
+                        <strong className="mono">{c.changedOn}</strong>
+                        <div>
+                          {c.fromInterval && c.fromAmount
+                            ? `${planPrice(c.fromInterval, c.fromAmount, c.fromCurrency, c.fromForeignAmount)} → `
+                            : ''}
+                          {planPrice(c.toInterval, c.toAmount, c.toCurrency, c.toForeignAmount)}
+                        </div>
+                        <div className="item-meta">
+                          {c.chargeAmount
+                            ? `변경일 차액 ${planPrice(null, c.chargeAmount, c.chargeCurrency, c.chargeForeignAmount)} 결제 · `
+                            : '차액 결제 없음 · '}
+                          새 요금제 첫 결제 {c.toFirstOn}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </section>
           );
         })}
@@ -247,7 +240,7 @@ export function ScheduleList() {
             <CalendarDays />
           </div>
           <h2>다음 결제일, 미리 챙겨 보세요</h2>
-          <p>월·년 구독과 관리비·보험료 같은 정기 지출을 등록할 수 있어요.</p>
+          <p>넷플릭스 같은 구독부터 관리비·보험료까지 매월·매년 나가는 돈을 등록할 수 있어요.</p>
         </section>
       )}
       <section className="card section-gap">
@@ -321,6 +314,18 @@ export function ScheduleList() {
       )}
     </div>
   );
+}
+/** "월 $110.00 (147,740원)" — the price of a plan, original currency first. */
+function planPrice(
+  interval: string | null,
+  amount: string,
+  currency: 'USD' | 'JPY' | 'EUR' | null | undefined,
+  foreignAmount: string | null,
+) {
+  const unit = interval === 'year' ? '연 ' : interval === 'month' ? '월 ' : '';
+  return currency && foreignAmount
+    ? `${unit}${formatForeign(currency, foreignAmount)} (${formatKrw(amount)})`
+    : `${unit}${formatKrw(amount)}`;
 }
 function methodText(
   method: PaymentMethod | undefined,

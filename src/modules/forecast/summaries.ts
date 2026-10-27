@@ -17,8 +17,8 @@ function byCategory(rows: { categoryId: string | null; monthlyKrw: string }[]): 
   }
   return [...groups.values()].toSorted((a, b) => new Decimal(b.monthlyKrw).cmp(a.monthlyKrw));
 }
-/** Active recurring outflows: subscriptions and recurring expenses, at their monthly equivalent. */
-export function subscriptionSummary(schedules: StoredSchedule[], today: string) {
+/** Active 정기 지출 (subscriptions included) at their monthly equivalent. */
+export function recurringSummary(schedules: StoredSchedule[], today: string) {
   const rows = schedules.flatMap((s) => {
     const r = currentRevision(s, today);
     if (!r || r.status !== 'active' || r.interval === 'once') return [];
@@ -27,19 +27,16 @@ export function subscriptionSummary(schedules: StoredSchedule[], today: string) 
     return [
       {
         id: s.id,
-        kind,
         categoryId: (r.categoryId === undefined ? s.categoryId : r.categoryId) ?? null,
         monthlyKrw: monthlyEquivalent(r.amount, r.interval)!,
       },
     ];
   });
-  const subs = rows.filter((r) => r.kind === 'subscription'),
-    recurring = rows.filter((r) => r.kind === 'expense');
+  const monthlyKrw = sumMoney(rows.map((r) => r.monthlyKrw));
   return {
-    subscriptionCount: subs.length,
-    subscriptionMonthlyKrw: sumMoney(subs.map((r) => r.monthlyKrw)),
-    recurringCount: recurring.length,
-    recurringMonthlyKrw: sumMoney(recurring.map((r) => r.monthlyKrw)),
+    count: rows.length,
+    monthlyKrw,
+    yearlyKrw: new Decimal(monthlyKrw).mul(12).toFixed(0),
     byCategory: byCategory(rows),
   };
 }

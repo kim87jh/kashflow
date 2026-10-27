@@ -48,7 +48,25 @@ export type ScheduleInput = {
   exceptions: ScheduleException[];
   planChange?: PlanChange | null;
 };
+/** One recorded plan change (upgrade, downgrade, billing cycle change). */
+export type PlanChangeRecord = {
+  id: string;
+  changedOn: LocalDate;
+  fromInterval: ScheduleRevision['interval'] | null;
+  fromAmount: Money | null;
+  fromCurrency: FxFields['currency'];
+  fromForeignAmount: string | null;
+  chargeAmount: Money | null;
+  chargeCurrency: FxFields['currency'];
+  chargeForeignAmount: string | null;
+  toInterval: 'month' | 'year';
+  toAmount: Money;
+  toCurrency: FxFields['currency'];
+  toForeignAmount: string | null;
+  toFirstOn: LocalDate;
+};
 export type StoredSchedule = Schedule & {
   revisions: ScheduleRevision[];
   exceptions: ScheduleException[];
+  planChanges?: PlanChangeRecord[];
 };

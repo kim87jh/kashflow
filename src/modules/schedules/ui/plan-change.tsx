@@ -162,7 +162,8 @@ export function PlanChangeDialog({
         }}
       >
         <p className="muted">
-          {schedule.name} · 업그레이드나 결제 주기 변경(예: 연 구독 → 월 구독)을 기록해요.
+          {schedule.name} · 업그레이드나 결제 주기 변경(예: 연 결제 → 월 결제)을 기록해요. 변경
+          내역은 카드에 남아요.
         </p>
         <PlanChangeFields draft={draft} onChange={setDraft} previous={previous} />
         {error && (

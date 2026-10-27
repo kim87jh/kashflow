@@ -8,7 +8,7 @@ import {
 } from '@/modules/debts/history';
 import { projectDebt } from '@/modules/debts/project';
 import { debtPayments, projectStoredDebt } from '@/modules/debts/history';
-import { debtSummary } from '@/modules/forecast/summaries';
+import { debtSummary, recurringSummary } from '@/modules/forecast/summaries';
 import { monthFixedCosts } from '@/modules/forecast/month';
 import { nextMonthly } from '@/modules/income/dates';
 import { cashDate, withCardTiming } from '@/modules/cards/billing';
@@ -323,5 +323,72 @@ describe('form inputs that are not filled in yet', () => {
     expect(nextMonthly('2026-10-23', 10)).toBe('2026-11-10');
     expect(nextMonthly('2027-01-31', 31)).toBe('2027-01-31');
     expect(nextMonthly('2027-02-01', 31)).toBe('2027-02-28');
+  });
+});
+
+describe('정기 지출 summary', () => {
+  it('adds subscriptions and recurring expenses together, per category and in total', () => {
+    const base = {
+      accountId: ACCOUNT_ID,
+      toAccountId: null,
+      version: 1,
+      exceptions: [],
+    };
+    const schedules: StoredSchedule[] = [
+      {
+        ...base,
+        id: 'a',
+        name: '넷플릭스',
+        kind: 'subscription',
+        categoryId: CATEGORY_ID,
+        revisions: [
+          {
+            effectiveFrom: '2026-01-01',
+            firstOn: '2026-01-05',
+            interval: 'month',
+            amount: '17000',
+            status: 'active',
+          },
+        ],
+      },
+      {
+        ...base,
+        id: 'b',
+        name: '보험료',
+        kind: 'expense',
+        categoryId: CATEGORY_ID,
+        revisions: [
+          {
+            effectiveFrom: '2026-01-01',
+            firstOn: '2026-03-10',
+            interval: 'year',
+            amount: '120000',
+            status: 'active',
+          },
+        ],
+      },
+      {
+        ...base,
+        id: 'c',
+        name: '해지',
+        kind: 'expense',
+        categoryId: CATEGORY_ID,
+        revisions: [
+          {
+            effectiveFrom: '2026-01-01',
+            firstOn: '2026-01-01',
+            interval: 'month',
+            amount: '9999',
+            status: 'cancelled',
+          },
+        ],
+      },
+    ];
+    expect(recurringSummary(schedules, '2026-10-27')).toEqual({
+      count: 2,
+      monthlyKrw: '27000',
+      yearlyKrw: '324000',
+      byCategory: [{ categoryId: CATEGORY_ID, count: 2, monthlyKrw: '27000' }],
+    });
   });
 });

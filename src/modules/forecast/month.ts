@@ -123,7 +123,7 @@ export type LivingBudget = {
   hasEssential: boolean;
 };
 /**
- * 가용 생활비 = 월 수입 − (부채·할부 상환 + 구독·정기 지출).
+ * 가용 생활비 = 월 수입 − (부채·할부 상환 + 정기 지출).
  * Compared with last month's essential spending: below it is danger, within 10% above is caution.
  */
 export function livingBudget(source: MonthSource, today: string): LivingBudget {
